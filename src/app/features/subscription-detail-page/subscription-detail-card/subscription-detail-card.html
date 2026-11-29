@@ -30,12 +30,36 @@
 
   @if (serviceStatus() === ServiceStatus.Success) {
     <mat-card-header>
-    <mat-card-title>
-      {{getProductName()}}
-    </mat-card-title>
-    <mat-card-subtitle>
-      {{getProductType()}}
-    </mat-card-subtitle>
+      <div class="subscription-detail-header">
+        @if (editingCustomName()) {
+          <form class="custom-name-form" (submit)="saveCustomName($event)">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Custom subscription name</mat-label>
+              <input matInput maxlength="80" [value]="customNameDraft()" [disabled]="savingCustomName()"
+                (input)="customNameDraft.set($any($event.target).value)">
+            </mat-form-field>
+            <button mat-icon-button type="submit" aria-label="Save custom subscription name"
+              [disabled]="savingCustomName()"><mat-icon>check</mat-icon></button>
+            <button mat-icon-button type="button" aria-label="Cancel editing custom subscription name"
+              [disabled]="savingCustomName()" (click)="cancelEditingCustomName()"><mat-icon>close</mat-icon></button>
+          </form>
+        } @else {
+          <div class="subscription-detail-title">
+            <div>
+              <mat-card-title>{{getCustomName() || getProductName()}}</mat-card-title>
+              @if (getProductSubtitle()) {
+                <mat-card-subtitle>{{getProductSubtitle()}}</mat-card-subtitle>
+              }
+            </div>
+            @if (canEditCustomName()) {
+              <button mat-icon-button type="button" aria-label="Edit custom subscription name"
+                (click)="startEditingCustomName()"><mat-icon>edit</mat-icon></button>
+            }
+          </div>
+        }
+        <app-subscription-status-chip [status]="getSubscriptionStatus()"
+          [cancelAtPeriodEnd]="isCancelAtPeriodEnd()" />
+      </div>
     </mat-card-header>
     <mat-divider></mat-divider>
     <mat-card-content>
@@ -46,13 +70,17 @@
         </mat-list-item>
         <mat-list-item matTooltip="Total amount of storage available in the subscription.">
           <mat-icon matListItemIcon>cloud</mat-icon>
-          Storage: {{getTotalStorageAmount()}} TB
+          Storage: {{getTotalStorageAmount()}} {{getStorageUnit()}}
         </mat-list-item>
-        <mat-list-item matTooltip="Total amount of users available in the subscription.">
-          <mat-icon matListItemIcon>person</mat-icon>
-          Users: {{getUserCount()}}
-        </mat-list-item>
-        <mat-list-item matTooltip="Monthly cost for all users in the subscription.">
+        @if (getProductType() !== 'OpenCloud') {
+          <mat-list-item matTooltip="Total amount of users available in the subscription.">
+            <mat-icon matListItemIcon>person</mat-icon>
+            Users: {{getUserCount()}}
+          </mat-list-item>
+        }
+        <mat-list-item [matTooltip]="getProductType() === 'OpenCloud'
+          ? 'Monthly cost based on purchased storage units.'
+          : 'Monthly cost for all users in the subscription.'">
           <mat-icon matListItemIcon>payments</mat-icon>
           Cost: {{getTotalPricePerMonth() / 100 | currency:getCurrency() : 'symbol' : '1.0-0'}}
           <span class="price-month">/month</span>
@@ -84,7 +112,9 @@
       </mat-list>
     </mat-card-content>
   }
-  <app-cancel-state class="actions" (reloadSubscriptionDetailEvent)="reloadSubscriptionDetail()"></app-cancel-state>
+  @if (!openCloud()) {
+    <app-cancel-state class="actions" (reloadSubscriptionDetailEvent)="reloadSubscriptionDetail()"></app-cancel-state>
+  }
 </mat-card>
 @if ( serviceStatus() === ServiceStatus.Error ) {
   <app-loading-failed></app-loading-failed>

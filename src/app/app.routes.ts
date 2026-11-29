@@ -46,7 +46,7 @@ export const routes: Routes = [
           },
           {
             path: 'opencloud/:subscriptionID',
-            data: { breadcrumb: 'OpenCloud storage' },
+            data: { breadcrumb: 'OpenCloud' },
             loadComponent: () => import('./features/opencloud-management-page/opencloud-management-page').then(m => m.OpenCloudManagementPage)
           },
           {

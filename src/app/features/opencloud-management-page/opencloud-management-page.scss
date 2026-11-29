@@ -17,6 +17,26 @@
   gap: 1.8rem;
 }
 
+.subscription-overview-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.8rem;
+}
+
+.subscription-details,
+.storage-allocation {
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 70rem) {
+  .subscription-overview-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .is-busy app-opencloud-users,
 .is-busy app-opencloud-spaces {
   opacity: 0.65;

@@ -11,6 +11,8 @@ import { MatList, MatListItem } from '@angular/material/list';
 import { SubscriptionOverview } from './subscription-overview/subscription-overview';
 import { LoadingFailed } from '../../shared/loading-failed/loading-failed';
 import { Log } from 'src/app/core/logging/log';
+import { SubscriptionNavigationClient } from 'src/app/core/subscription-navigation/subscription-navigation-client';
+import { SnackBar } from 'src/app/core/snackbar/snack-bar';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -36,6 +38,8 @@ export class DashboardPage implements OnInit {
   private readonly subscriptionOverviewStore = inject(SubscriptionOverviewClient);
   private readonly log = inject(Log);
   private readonly lastCountStore = inject(LastCountStore);
+  private readonly subscriptionNavigation = inject(SubscriptionNavigationClient);
+  private readonly snackBar = inject(SnackBar);
 
   readonly ServiceStatus = ServiceStatus;
   readonly reply = signal<SubscriptionOverviewModel[]>([]);
@@ -60,6 +64,25 @@ export class DashboardPage implements OnInit {
       error: (error) => {
         this.serviceStatus.set(ServiceStatus.Error);
         this.log.error(`getSubscriptionsOverview failed: ${error}`);
+      },
+    });
+  }
+
+  updateSubscriptionCustomName(request: { subscriptionID: string; customName: string }): void {
+    const subscription = this.reply().find((item) => item.id === request.subscriptionID);
+    if (!subscription?.canEditCustomName) return;
+    this.subscriptionNavigation.updateCustomName(request).subscribe({
+      next: () => {
+        this.reply.update((subscriptions) => subscriptions.map((subscription) =>
+          subscription.id === request.subscriptionID
+            ? { ...subscription, customName: request.customName.trim() }
+            : subscription,
+        ));
+        this.snackBar.info('Custom subscription name updated.');
+      },
+      error: (error: unknown) => {
+        this.log.error('Could not update custom subscription name', error);
+        this.snackBar.error('Could not update the custom subscription name. Please try again.');
       },
     });
   }

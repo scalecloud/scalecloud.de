@@ -6,6 +6,8 @@ import { DefaultLayout } from './default-layout';
 import { describe, beforeEach, it, expect, vi } from 'vitest';
 import { Auth } from 'src/app/core/auth/auth';
 import { PermissionStore } from 'src/app/core/permission-store/permission-store';
+import { SubscriptionNavigationClient } from 'src/app/core/subscription-navigation/subscription-navigation-client';
+import { of } from 'rxjs';
 
 describe('DefaultLayout', () => {
   let component: DefaultLayout;
@@ -33,7 +35,16 @@ describe('DefaultLayout', () => {
       providers: [
         provideRouter([]),
         { provide: PermissionStore, useValue: { loadingPermissions } },
-        { provide: Auth, useValue: auth }
+        { provide: Auth, useValue: auth },
+        {
+          provide: SubscriptionNavigationClient,
+          useValue: {
+            subscriptions: signal([]),
+            openCloudSubscriptions: signal([]),
+            getSubscriptions: () => of([]),
+            getOpenCloudSubscriptions: () => of([]),
+          },
+        },
       ]
     }).compileComponents();
   });

@@ -28,6 +28,7 @@ function makeReply(overrides: Partial<SubscriptionDetailReply> = {}): Subscripti
     status: 'active',
     trial_end: 0,
     current_period_end: 1_800_000_000,
+    canEditCustomName: false,
     ...overrides,
   };
 }

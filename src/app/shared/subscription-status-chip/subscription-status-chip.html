@@ -1,0 +1,9 @@
+<mat-chip
+  [class.status-chip--success]="presentation().tone === 'success'"
+  [class.status-chip--info]="presentation().tone === 'info'"
+  [class.status-chip--warning]="presentation().tone === 'warning'"
+  [class.status-chip--danger]="presentation().tone === 'danger'"
+  [class.status-chip--neutral]="presentation().tone === 'neutral'"
+  disableRipple>
+  {{ presentation().label }}
+</mat-chip>

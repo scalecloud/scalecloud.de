@@ -8,22 +8,29 @@ import { of, throwError } from 'rxjs';
 import { provideRouter } from '@angular/router';
 import { Log } from 'src/app/core/logging/log';
 import { SnackBar } from 'src/app/core/snackbar/snack-bar';
+import { SubscriptionNavigationClient } from 'src/app/core/subscription-navigation/subscription-navigation-client';
 import { SubscriptionOverviewModel } from './subscription-overview/subscription-overview-model';
 
 const mockSubscriptions: SubscriptionOverviewModel[] = [
   {
     id: '1',
     active: true,
+    subscriptionStatus: 'active',
+    cancelAtPeriodEnd: false,
     productName: 'Product A',
     productType: 'Type A',
+    canEditCustomName: true,
     storageAmount: 100,
     userCount: 5,
   },
   {
     id: '2',
     active: false,
+    subscriptionStatus: 'canceled',
+    cancelAtPeriodEnd: false,
     productName: 'Product B',
     productType: 'Type B',
+    canEditCustomName: false,
     storageAmount: 200,
     userCount: 10,
   },
@@ -49,6 +56,12 @@ const lastCountStoreMock = {
 
 const snackBarMock = {
   show: vi.fn(),
+  info: vi.fn(),
+  error: vi.fn(),
+};
+
+const subscriptionNavigationMock = {
+  updateCustomName: vi.fn().mockReturnValue(of({ success: true })),
 };
 
 describe('DashboardPage', () => {
@@ -57,6 +70,8 @@ describe('DashboardPage', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    subscriptionOverviewClientMock.getSubscriptionsOverview.mockReturnValue(of(mockSubscriptions));
+    subscriptionNavigationMock.updateCustomName.mockReturnValue(of({ success: true }));
 
     await TestBed.configureTestingModule({
       imports: [DashboardPage],
@@ -66,6 +81,7 @@ describe('DashboardPage', () => {
         { provide: Log, useValue: logMock },
         { provide: LastCountStore, useValue: lastCountStoreMock },
         { provide: SnackBar, useValue: snackBarMock },
+        { provide: SubscriptionNavigationClient, useValue: subscriptionNavigationMock },
       ],
     }).compileComponents();
 
@@ -105,5 +121,21 @@ describe('DashboardPage', () => {
     expect(logMock.error).toHaveBeenCalledWith(
       expect.stringContaining('getSubscriptionsOverview failed')
     );
+  });
+
+  it('updates the custom subscription name after saving it', async () => {
+    component.updateSubscriptionCustomName({ subscriptionID: '1', customName: '  Personal  ' });
+    await fixture.whenStable();
+
+    expect(subscriptionNavigationMock.updateCustomName).toHaveBeenCalledWith({
+      subscriptionID: '1',
+      customName: '  Personal  ',
+    });
+    expect(component.reply()[0].customName).toBe('Personal');
+  });
+
+  it('does not submit a custom-name change for a non-admin subscription member', () => {
+    component.updateSubscriptionCustomName({ subscriptionID: '2', customName: 'Not allowed' });
+    expect(subscriptionNavigationMock.updateCustomName).not.toHaveBeenCalled();
   });
 });

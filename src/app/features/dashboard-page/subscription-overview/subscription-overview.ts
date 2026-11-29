@@ -1,14 +1,16 @@
-import { Component, ChangeDetectionStrategy, input, computed } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, computed, output, signal } from '@angular/core';
 import { SubscriptionOverviewModel } from './subscription-overview-model';
 import { MatCard, MatCardHeader, MatCardTitle, MatCardSubtitle, MatCardContent, MatCardActions } from '@angular/material/card';
 import { MatDivider } from '@angular/material/divider';
 import { MatList, MatListItem, MatListItemIcon } from '@angular/material/list';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatIcon } from '@angular/material/icon';
-import { MatButton } from '@angular/material/button';
-import { MatChip } from '@angular/material/chips';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 import { ProductType } from '../../products/product-model';
+import { SubscriptionStatusChip } from '../../../shared/subscription-status-chip/subscription-status-chip';
 
 @Component({
   selector: 'app-subscription-overview',
@@ -18,7 +20,8 @@ import { ProductType } from '../../products/product-model';
   imports: [
     MatCard, MatCardHeader, MatCardTitle, MatCardSubtitle, MatCardContent, MatCardActions,
     MatDivider, MatList, MatListItem, MatListItemIcon,
-    MatTooltip, MatIcon, MatButton, MatChip,
+    MatTooltip, MatIcon, MatButton, MatIconButton, MatFormField, MatLabel, MatInput,
+    SubscriptionStatusChip,
     RouterLink,
   ],
 })
@@ -30,6 +33,23 @@ export class SubscriptionOverview {
 
   // Keep a `subscriptionOverviewModel` computed signal for backwards compatibility
   readonly subscriptionOverviewModel = computed(() => this.subscriptionOverview());
+  readonly customNameChange = output<{ subscriptionID: string; customName: string }>();
+  readonly editingCustomName = signal(false);
+  readonly customNameDraft = signal('');
+  readonly displayTitle = computed(() => {
+    const subscription = this.subscriptionOverviewModel();
+    return subscription?.customName?.trim() || subscription?.productName || '';
+  });
+  readonly showProductName = computed(() => {
+    const subscription = this.subscriptionOverviewModel();
+    return !!subscription?.productName && subscription.productName !== this.displayTitle();
+  });
+  readonly showProductType = computed(() => {
+    const subscription = this.subscriptionOverviewModel();
+    return !!subscription?.productType
+      && subscription.productType !== subscription.productName
+      && subscription.productType !== this.displayTitle();
+  });
 
   /** Storage per user × number of users, in TB. */
   readonly totalStorageAmount = computed(() => {
@@ -37,4 +57,23 @@ export class SubscriptionOverview {
     const users   = this.subscriptionOverviewModel()?.userCount   ?? 0;
     return storage * users;
   });
+
+  startEditingCustomName(): void {
+    const subscription = this.subscriptionOverviewModel();
+    if (!subscription?.canEditCustomName) return;
+    this.customNameDraft.set(subscription.customName ?? '');
+    this.editingCustomName.set(true);
+  }
+
+  cancelEditingCustomName(): void {
+    this.editingCustomName.set(false);
+  }
+
+  saveCustomName(event: Event): void {
+    event.preventDefault();
+    const subscription = this.subscriptionOverviewModel();
+    if (!subscription?.canEditCustomName) return;
+    this.customNameChange.emit({ subscriptionID: subscription.id, customName: this.customNameDraft() });
+    this.editingCustomName.set(false);
+  }
 }

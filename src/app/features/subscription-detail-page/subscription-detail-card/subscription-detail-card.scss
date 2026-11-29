@@ -2,6 +2,35 @@
     padding-bottom: 1rem;
 }
 
+.subscription-detail-header {
+    align-items: flex-start;
+    display: flex;
+    gap: 0.75rem;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.subscription-detail-title,
+.custom-name-form {
+    align-items: center;
+    display: flex;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.subscription-detail-title > div {
+    min-width: 0;
+}
+
+.custom-name-form {
+    width: 100%;
+}
+
+.custom-name-form mat-form-field {
+    flex: 1;
+    min-width: 0;
+}
+
 .termination-date {
     color: red;
 }

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { OpenCloudSpaceAllocation } from '../opencloud-management-model';
@@ -11,7 +11,7 @@ import { OpenCloudSpaceAllocation } from '../opencloud-management-model';
   templateUrl: './opencloud-space-members.html',
   styleUrl: './opencloud-space-members.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconButton, MatIcon, MatFormField, MatHint, MatLabel, MatInput, MatPaginator],
+  imports: [MatIconButton, MatIcon, MatFormField, MatLabel, MatInput, MatPaginator],
 })
 export class OpenCloudSpaceMembers {
   readonly space = input.required<OpenCloudSpaceAllocation>();

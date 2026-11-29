@@ -7,7 +7,10 @@
 
   @if (serviceStatus() === ServiceStatus.Success && overview(); as data) {
     <div class="management-content" [class.is-busy]="busy()">
-      <app-opencloud-summary [overview]="data" (manageTotal)="openBillingPortal()" />
+      <div class="subscription-overview-layout">
+        <app-subscription-detail-card class="subscription-details" [openCloud]="true" />
+        <app-opencloud-summary class="storage-allocation" [overview]="data" (manageTotal)="openBillingPortal()" />
+      </div>
 
       <div class="tabs">
         <nav mat-tab-nav-bar [tabPanel]="tabPanel" aria-label="Storage allocations">

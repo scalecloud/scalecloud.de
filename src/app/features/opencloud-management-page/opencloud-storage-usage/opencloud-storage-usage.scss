@@ -45,12 +45,19 @@
   gap: 0.2rem;
 }
 
-.usage-copy .sc-stepper > button {
-  width: 1.75rem;
+.usage-copy .sc-stepper > button.mat-mdc-icon-button {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  flex: 0 0 2rem;
 }
 
-.usage-copy .sc-stepper > input[type='number'] {
+.allocation-value {
+  display: grid;
   width: 3rem;
+  min-height: 2rem;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .usage-bar {

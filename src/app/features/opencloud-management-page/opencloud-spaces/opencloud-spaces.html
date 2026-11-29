@@ -29,7 +29,7 @@
 
   <div class="space-grid">
     @for (space of visibleSpaces(); track space.id) {
-      <article class="space-card sc-card sc-card--compact">
+      <mat-card class="space-card sc-card sc-card--compact">
         <app-opencloud-allocation-header>
           <div allocation-identity class="space-identity">
             <div class="space-emblem" aria-hidden="true"><mat-icon>grid_view</mat-icon></div>
@@ -52,7 +52,7 @@
             [busy]="busy()" (addMember)="addMember.emit($event)"
             (removeMember)="removeMember.emit($event)" />
         </app-opencloud-allocation-header>
-      </article>
+      </mat-card>
     } @empty {
       <div class="empty-state">
         <mat-icon aria-hidden="true">grid_view</mat-icon>

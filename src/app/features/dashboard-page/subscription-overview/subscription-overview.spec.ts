@@ -2,7 +2,7 @@ import { provideRouter, RouterLink }      from '@angular/router';
 import { ComponentFixture, TestBed }      from '@angular/core/testing';
 import { By }                             from '@angular/platform-browser';
 
-import { describe, beforeEach, it, expect } from 'vitest';
+import { describe, beforeEach, it, expect, vi } from 'vitest';
 
 import { SubscriptionOverview } from './subscription-overview';
 import { SubscriptionOverviewModel } from './subscription-overview-model';
@@ -11,7 +11,10 @@ import { SubscriptionOverviewModel } from './subscription-overview-model';
 
 const MOCK_SUBSCRIPTION: SubscriptionOverviewModel = {
   id:            'sub-123',
+  canEditCustomName: true,
   active:        true,
+  subscriptionStatus: 'active',
+  cancelAtPeriodEnd: false,
   productName:   'Pro Plan',
   productType:   'SaaS',
   storageAmount: 10,
@@ -125,6 +128,41 @@ describe('SubscriptionOverview', () => {
       expect(text(fixture, 'mat-card-title')).toBe('Pro Plan');
     });
 
+    it('does not repeat identical product labels and places Active in the header', async () => {
+      await setInput(fixture, 'subscriptionOverview', {
+        ...MOCK_SUBSCRIPTION,
+        productName: 'OpenCloud',
+        productType: 'OpenCloud',
+      });
+
+      expect(text(fixture, 'mat-card-title')).toBe('OpenCloud');
+      expect(fixture.nativeElement.querySelector('.subtitle-row')?.textContent.trim()).toBe('');
+      expect(fixture.nativeElement.querySelector('.subscription-header mat-chip')?.textContent.trim()).toBe('Active');
+    });
+
+    it('hides the custom-name editor for non-admin subscription members', async () => {
+      await setInput(fixture, 'subscriptionOverview', { ...MOCK_SUBSCRIPTION, canEditCustomName: false });
+      expect(fixture.nativeElement.querySelector('[aria-label="Edit custom subscription name"]')).toBeNull();
+    });
+
+    it('uses the custom subscription name as the card title when set', async () => {
+      await setInput(fixture, 'subscriptionOverview', { ...MOCK_SUBSCRIPTION, customName: 'Personal' });
+      expect(text(fixture, 'mat-card-title')).toContain('Personal');
+    });
+
+    it('emits the new custom name from the card editor', () => {
+      const onCustomNameChange = vi.fn();
+      component.customNameChange.subscribe(onCustomNameChange);
+      component.startEditingCustomName();
+      component.customNameDraft.set('Team storage');
+      component.saveCustomName(new Event('submit'));
+
+      expect(onCustomNameChange).toHaveBeenCalledWith({
+        subscriptionID: 'sub-123',
+        customName: 'Team storage',
+      });
+    });
+
     it('renders the product type as the card subtitle', () => {
       const subtitle = fixture.nativeElement.querySelector('mat-card-subtitle');
       expect(subtitle?.textContent).toContain('SaaS');
@@ -153,10 +191,15 @@ describe('SubscriptionOverview', () => {
       expect(chip?.textContent?.trim()).toBe('Active');
     });
 
-    it('shows the "Inactive" chip for an inactive subscription', async () => {
-      await setInput(fixture, 'subscriptionOverview', { ...MOCK_SUBSCRIPTION, active: false });
+    it('uses the Stripe subscription status rather than the product active flag', async () => {
+      await setInput(fixture, 'subscriptionOverview', {
+        ...MOCK_SUBSCRIPTION,
+        active: false,
+        subscriptionStatus: 'canceled',
+      });
       const chip = fixture.nativeElement.querySelector('mat-chip');
-      expect(chip?.textContent?.trim()).toBe('Inactive');
+      expect(chip?.textContent?.trim()).toBe('Canceled');
+      expect(chip?.classList.contains('status-chip--danger')).toBe(true);
     });
 
     it('the details button links to the correct subscription route', () => {

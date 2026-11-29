@@ -29,7 +29,6 @@
       <mat-label>Add by email</mat-label>
       <input matInput type="email" autocomplete="email" required [value]="email()"
         [disabled]="busy()" (input)="email.set($any($event.target).value)">
-      <mat-hint>The person needs an OpenCloud account.</mat-hint>
     </mat-form-field>
     <button mat-icon-button type="submit" aria-label="Add person to space" [disabled]="busy() || !email().trim()">
       <mat-icon aria-hidden="true">person_add</mat-icon>

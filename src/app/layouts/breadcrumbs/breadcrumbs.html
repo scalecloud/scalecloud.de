@@ -3,13 +3,29 @@
     <ol>
       @for (item of items(); track item.url) {
         <li>
-          @if (item.current) {
+          @if (item.subscriptionID && subscriptions().length > 1) {
+            <button mat-button type="button" class="breadcrumb-switch" [matMenuTriggerFor]="subscriptionMenu"
+              aria-label="Switch subscription" [attr.aria-current]="item.current ? 'page' : null">
+              {{ item.label }} <mat-icon aria-hidden="true">arrow_drop_down</mat-icon>
+            </button>
+          } @else if (item.current) {
             <span aria-current="page">{{ item.label }}</span>
           } @else {
-            <a [routerLink]="item.url">{{ item.label }}</a>
+            <a mat-button [routerLink]="item.url">{{ item.label }}</a>
           }
         </li>
       }
     </ol>
   </nav>
 }
+
+<mat-menu #subscriptionMenu="matMenu">
+  @for (subscription of subscriptions(); track subscription.id) {
+    <a mat-menu-item [routerLink]="subscriptionRoute(subscription)">
+      {{ subscriptionMenuLabel(subscription) }}
+      @if (subscription.id === activeSubscriptionID()) {
+        <mat-icon aria-hidden="true">check</mat-icon>
+      }
+    </a>
+  }
+</mat-menu>

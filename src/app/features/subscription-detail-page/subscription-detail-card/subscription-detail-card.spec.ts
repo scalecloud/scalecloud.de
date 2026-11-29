@@ -12,6 +12,7 @@ import { Log } from 'src/app/core/logging/log';
 import { SnackBar } from 'src/app/core/snackbar/snack-bar';
 import { PermissionStore } from 'src/app/core/permission-store/permission-store';
 import { SubscriptionDetailCardClient } from './subscription-detail-card-client';
+import { SubscriptionNavigationClient } from '../../../core/subscription-navigation/subscription-navigation-client';
 
 // ─── Factories ───────────────────────────────────────────────────────────────
 
@@ -30,6 +31,7 @@ function makeReply(overrides: Partial<SubscriptionDetailReply> = {}): Subscripti
     status: 'active',
     trial_end: 0,
     current_period_end: 1_800_000_000,
+    canEditCustomName: false,
     ...overrides,
   };
 }
@@ -52,12 +54,16 @@ function makeSubscriptionService(reply = makeReply()) {
   };
 }
 
+function makeSubscriptionNavigation() {
+  return { updateCustomName: vi.fn().mockReturnValue(of({ success: true })) };
+}
+
 function makeLog() {
   return { error: vi.fn() };
 }
 
 function makeSnackBar() {
-  return { error: vi.fn() };
+  return { error: vi.fn(), info: vi.fn() };
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -75,22 +81,26 @@ describe('SubscriptionDetailCard', () => {
 
   let permissionStore: ReturnType<typeof makePermissionStore>;
   let subscriptionDetailCardClient: ReturnType<typeof makeSubscriptionService>;
+  let subscriptionNavigation: ReturnType<typeof makeSubscriptionNavigation>;
   let log: ReturnType<typeof makeLog>;
   let snackBar: ReturnType<typeof makeSnackBar>;
 
   async function setup(options: {
     subscriptionID?: string;
     hasPermission?: boolean;
+    openCloud?: boolean;
     reply?: SubscriptionDetailReply;
   } = {}) {
     const {
       subscriptionID = 'sub_123',
       hasPermission = true,
+      openCloud = false,
       reply = makeReply(),
     } = options;
 
     permissionStore = makePermissionStore(hasPermission);
     subscriptionDetailCardClient = makeSubscriptionService(reply);
+    subscriptionNavigation = makeSubscriptionNavigation();
     log = makeLog();
     snackBar = makeSnackBar();
 
@@ -103,6 +113,7 @@ describe('SubscriptionDetailCard', () => {
         { provide: ActivatedRoute, useValue: makeActivatedRoute(subscriptionID) },
         { provide: PermissionStore, useValue: permissionStore },
         { provide: SubscriptionDetailCardClient, useValue: subscriptionDetailCardClient },
+        { provide: SubscriptionNavigationClient, useValue: subscriptionNavigation },
         { provide: Log, useValue: log },
         { provide: SnackBar, useValue: snackBar },
       ],
@@ -115,6 +126,7 @@ describe('SubscriptionDetailCard', () => {
 
     fixture = TestBed.createComponent(SubscriptionDetailCard);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('openCloud', openCloud);
   }
 
   // ── Creation ──────────────────────────────────────────────────────────────
@@ -136,12 +148,72 @@ describe('SubscriptionDetailCard', () => {
     expect(component.serviceStatus()).toBe(ServiceStatus.Success);
   });
 
+  it('renders the active subscription status chip', async () => {
+    await setup();
+    await stabilize(fixture);
+
+    expect(fixture.nativeElement.querySelector('app-subscription-status-chip')?.textContent.trim()).toBe('Active');
+  });
+
+  it('renders the canceled subscription status chip', async () => {
+    await setup({ reply: makeReply({ status: 'canceled' }) });
+    await stabilize(fixture);
+
+    expect(fixture.nativeElement.querySelector('app-subscription-status-chip')?.textContent.trim()).toBe('Canceled');
+  });
+
+  it('shows a warning chip for an active subscription scheduled to cancel', async () => {
+    await setup({ reply: makeReply({ cancel_at_period_end: true }) });
+    await stabilize(fixture);
+
+    const chip = fixture.nativeElement.querySelector('mat-chip');
+    expect(chip?.textContent.trim()).toBe('Canceling');
+    expect(chip?.classList.contains('status-chip--warning')).toBe(true);
+  });
+
   it('sets serviceStatus to NoPermission when the user lacks access', async () => {
     await setup({ hasPermission: false });
     await stabilize(fixture);
 
     expect(component.serviceStatus()).toBe(ServiceStatus.NoPermission);
     expect(subscriptionDetailCardClient.getSubscriptionDetail).not.toHaveBeenCalled();
+  });
+
+  it('loads OpenCloud subscription details without checking Synology seat permissions', async () => {
+    await setup({ openCloud: true, hasPermission: false });
+    await stabilize(fixture);
+
+    expect(permissionStore.isUser).not.toHaveBeenCalled();
+    expect(subscriptionDetailCardClient.getSubscriptionDetail).toHaveBeenCalledWith('sub_123');
+    expect(component.serviceStatus()).toBe(ServiceStatus.Success);
+    expect(fixture.nativeElement.querySelector('app-cancel-state')).toBeNull();
+  });
+
+  it('shows OpenCloud capacity without labeling its purchased quantity as users', async () => {
+    await setup({
+      openCloud: true,
+      reply: makeReply({ product_type: 'OpenCloud', storage_amount: 2, storage_unit: 'TB', user_count: 3 }),
+    });
+    await stabilize(fixture);
+
+    expect(fixture.nativeElement.textContent).toContain('Storage: 6 TB');
+    expect(fixture.nativeElement.textContent).not.toContain('Users:');
+  });
+
+  it('edits the custom name through the shared subscription naming client', async () => {
+    await setup({ reply: makeReply({ customName: 'Existing name', canEditCustomName: true }) });
+    await stabilize(fixture);
+
+    component.startEditingCustomName();
+    component.customNameDraft.set('Team storage');
+    component.saveCustomName(new Event('submit'));
+
+    expect(subscriptionNavigation.updateCustomName).toHaveBeenCalledWith({
+      subscriptionID: 'sub_123',
+      customName: 'Team storage',
+    });
+    expect(component.getCustomName()).toBe('Team storage');
+    expect(component.editingCustomName()).toBe(false);
   });
 
   it('sets serviceStatus to Error and shows a snackbar when permission check throws', async () => {

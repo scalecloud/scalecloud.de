@@ -1,42 +1,46 @@
 <section class="people-panel" aria-label="People">
   @if (showInviteForm()) {
-    <form class="invite-form sc-card sc-card--compact" (submit)="submitInvite($event)">
-      <label class="field-label" for="invite-email">Invite a person</label>
-      <div class="invite-controls">
-        <mat-form-field appearance="outline" class="email-field" subscriptSizing="dynamic">
-          <mat-label>Email address</mat-label>
-          <input matInput id="invite-email" type="email" autocomplete="email" required
-            [value]="email()" [disabled]="busy()"
-            (input)="email.set($any($event.target).value)">
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="quantity-field" subscriptSizing="dynamic">
-          <mat-label>Storage</mat-label>
-          <input matInput aria-label="Storage for invited person" type="number" min="0" step="1"
-            [max]="availableQuantity()" [value]="inviteQuantity()"
-            [disabled]="busy()"
-            (change)="setInviteQuantity($any($event.target).value)">
-          <span matSuffix>{{ storageAmount() }} {{ storageUnit() }}</span>
-        </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="busy() || !canInvite()">
-          <mat-icon aria-hidden="true">send</mat-icon> Invite
-        </button>
-      </div>
-      <mat-chip-listbox multiple aria-label="Roles for invited person" class="role-chip-list">
-        @for (role of editableRoles; track role) {
-          <mat-chip-option [selected]="inviteRoles().includes(role)"
-            [disabled]="busy()" [matTooltip]="roleDescriptions[role]"
-            (selectionChange)="setInviteRoleSelected(role, $event.selected)">
-            {{ roleLabel(role) }}
-          </mat-chip-option>
-        }
-      </mat-chip-listbox>
-      <p class="form-hint">Storage-only people need at least one unit. Admins and Billing can have no storage.</p>
-    </form>
+    <mat-card class="invite-card sc-card sc-card--compact">
+      <mat-card-header>
+        <mat-card-title>Invite a person</mat-card-title>
+      </mat-card-header>
+      <form class="invite-form" (submit)="submitInvite($event)">
+        <div class="invite-controls">
+          <mat-form-field appearance="outline" class="email-field" subscriptSizing="dynamic">
+            <mat-label>Email address</mat-label>
+            <input matInput id="invite-email" type="email" autocomplete="email" required
+              [value]="email()" [disabled]="busy()"
+              (input)="email.set($any($event.target).value)">
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="quantity-field" subscriptSizing="dynamic">
+            <mat-label>Storage</mat-label>
+            <input matInput aria-label="Storage for invited person" type="number" min="0" step="1"
+              [max]="availableQuantity()" [value]="inviteQuantity()"
+              [disabled]="busy()"
+              (change)="setInviteQuantity($any($event.target).value)">
+            <span matSuffix>{{ storageAmount() }} {{ storageUnit() }}</span>
+          </mat-form-field>
+          <button mat-flat-button type="submit" [disabled]="busy() || !canInvite()">
+            <mat-icon aria-hidden="true">send</mat-icon> Invite
+          </button>
+        </div>
+        <mat-chip-listbox multiple aria-label="Roles for invited person" class="role-chip-list">
+          @for (role of editableRoles; track role) {
+            <mat-chip-option [selected]="inviteRoles().includes(role)"
+              [disabled]="busy()" [matTooltip]="roleDescriptions[role]"
+              (selectionChange)="setInviteRoleSelected(role, $event.selected)">
+              {{ roleLabel(role) }}
+            </mat-chip-option>
+          }
+        </mat-chip-listbox>
+        <p class="form-hint">Storage-only people need at least one unit. Admins and Billing can have no storage.</p>
+      </form>
+    </mat-card>
   }
 
   <div class="people-list">
     @for (user of visibleUsers(); track user.uid) {
-      <article class="person-row sc-card sc-card--compact">
+      <mat-card class="person-row sc-card sc-card--compact">
         <app-opencloud-allocation-header>
           <div allocation-identity class="person-identity">
             <div class="person-avatar" aria-hidden="true" [style.color]="avatarColors(user.uid).foreground"
@@ -83,7 +87,7 @@
             </div>
           </div>
         </app-opencloud-allocation-header>
-      </article>
+      </mat-card>
     } @empty {
       <div class="empty-state">
         <mat-icon aria-hidden="true">mail_outline</mat-icon>

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { OpenCloudUsagePoint } from '../opencloud-management-model';
 
@@ -16,7 +17,7 @@ interface UsageChart {
   templateUrl: './opencloud-storage-usage.html',
   styleUrl: './opencloud-storage-usage.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, MatButton, MatProgressBar],
+  imports: [DecimalPipe, MatButton, MatIconButton, MatIcon, MatProgressBar],
 })
 export class OpenCloudStorageUsage {
   readonly label = input.required<string>();

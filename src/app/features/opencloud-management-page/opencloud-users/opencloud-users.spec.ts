@@ -140,8 +140,8 @@ describe('OpenCloudUsers', () => {
     }]);
     fixture.detectChanges();
 
-    const allocation = fixture.nativeElement.querySelector('.allocation-control input') as HTMLInputElement;
-    expect(allocation.value).toBe('2');
+    const allocation = fixture.nativeElement.querySelector('.allocation-control .allocation-value') as HTMLElement;
+    expect(allocation.textContent?.trim()).toBe('2');
     expect(fixture.nativeElement.querySelector('.person-info > strong')?.textContent?.trim())
       .toBe('user@example.com');
     expect(fixture.nativeElement.textContent).toContain('Used 0 of 2 TB');

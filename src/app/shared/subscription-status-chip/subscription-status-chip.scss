@@ -1,0 +1,19 @@
+.status-chip--success {
+  --mat-chip-outline-color: var(--sc-status-success-text);
+}
+
+.status-chip--info {
+  --mat-chip-outline-color: var(--sc-status-info-text);
+}
+
+.status-chip--warning {
+  --mat-chip-outline-color: #ffdc72;
+}
+
+.status-chip--danger {
+  --mat-chip-outline-color: var(--sc-status-danger-text);
+}
+
+.status-chip--neutral {
+  --mat-chip-outline-color: #a2b3c7;
+}

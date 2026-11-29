@@ -6,12 +6,17 @@
         <strong>{{ usagePercent() | number:'1.0-0' }} %</strong>
         <div class="allocation-control" role="group" [attr.aria-label]="'Storage allocation for ' + label()">
           <div class="sc-stepper">
-            <button type="button" [attr.aria-label]="'Reduce storage for ' + label()"
-              [disabled]="busy() || storageQuantity() <= minimumQuantity()" (click)="quantityChange.emit(-1)">−</button>
-            <input type="number" [attr.aria-label]="'Allocated storage for ' + label()"
-              [value]="storageQuantity() * storageAmount() | number:'1.0-2'" readonly>
-            <button type="button" [attr.aria-label]="'Increase storage for ' + label()"
-              [disabled]="busy() || availableQuantity() < 1" (click)="quantityChange.emit(1)">+</button>
+            <button mat-icon-button type="button" [attr.aria-label]="'Reduce storage for ' + label()"
+              [disabled]="busy() || storageQuantity() <= minimumQuantity()" (click)="quantityChange.emit(-1)">
+              <mat-icon aria-hidden="true">remove</mat-icon>
+            </button>
+            <span class="allocation-value">
+              {{ storageQuantity() * storageAmount() | number:'1.0-2' }}
+            </span>
+            <button mat-icon-button type="button" [attr.aria-label]="'Increase storage for ' + label()"
+              [disabled]="busy() || availableQuantity() < 1" (click)="quantityChange.emit(1)">
+              <mat-icon aria-hidden="true">add</mat-icon>
+            </button>
           </div>
           <span class="sc-text-muted">{{ storageUnit() }}</span>
         </div>

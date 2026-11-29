@@ -4,27 +4,36 @@
     justify-content: center;
 }
 
-.subtitle-row {
-    display:     flex;
-    align-items: center;
-    justify-content: center;
-    gap:         0.5rem;
+.subscription-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
 }
 
-.chip {
-    font-size:     0.7rem;
-    min-height:    1.25rem;
-    padding-inline: 0.5rem;
-    pointer-events: none;
+.subscription-title,
+.subtitle-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
 
-    &--active {
-        background-color: var(--sc-status-success-bg);
-        color: var(--sc-status-success-text);
-    }
+.subtitle-row {
+    gap: 0.5rem;
+}
 
-    &--inactive {
-        background-color: var(--sc-status-danger-bg);
-        color: var(--sc-status-danger-text);
-    }
+.subscription-header > div:first-child {
+    min-width: 0;
+}
+
+.custom-name-form {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.custom-name-form mat-form-field {
+    width: min(18rem, 55vw);
 }
 

@@ -2,17 +2,46 @@
     <div class="flex-item">
         <mat-card class="sc-card">
             <mat-card-header>
-            <mat-card-title>
-                {{ subscriptionOverviewModel()?.productName }}
-            </mat-card-title>
-            <mat-card-subtitle class="subtitle-row">
-                <span>{{ subscriptionOverviewModel()?.productType }}</span>
-                @if (subscriptionOverviewModel()?.active) {
-                    <mat-chip class="chip chip--active" disableRipple>Active</mat-chip>
-                } @else if (subscriptionOverviewModel() !== undefined) {
-                    <mat-chip class="chip chip--inactive" disableRipple>Inactive</mat-chip>
+            <div class="subscription-header">
+                <div>
+                    <div class="subscription-title">
+                        <mat-card-title>
+                            @if (editingCustomName()) {
+                                <form class="custom-name-form" (submit)="saveCustomName($event)">
+                                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                                        <mat-label>Custom subscription name</mat-label>
+                                        <input matInput maxlength="80" [value]="customNameDraft()"
+                                            (input)="customNameDraft.set($any($event.target).value)">
+                                    </mat-form-field>
+                                    <button mat-icon-button type="submit" aria-label="Save custom subscription name">
+                                        <mat-icon>check</mat-icon>
+                                    </button>
+                                    <button mat-icon-button type="button" aria-label="Cancel editing custom subscription name"
+                                        (click)="cancelEditingCustomName()"><mat-icon>close</mat-icon></button>
+                                </form>
+                            } @else {
+                                {{ displayTitle() }}
+                            }
+                        </mat-card-title>
+                        @if (!editingCustomName() && subscriptionOverviewModel()?.canEditCustomName) {
+                            <button mat-icon-button type="button" aria-label="Edit custom subscription name"
+                                (click)="startEditingCustomName()"><mat-icon>edit</mat-icon></button>
+                        }
+                    </div>
+                    <mat-card-subtitle class="subtitle-row">
+                        @if (showProductName()) {
+                            <span>{{ subscriptionOverviewModel()?.productName }}</span>
+                        }
+                        @if (showProductType()) {
+                            <span>{{ subscriptionOverviewModel()?.productType }}</span>
+                        }
+                    </mat-card-subtitle>
+                </div>
+                @if (subscriptionOverviewModel(); as subscription) {
+                    <app-subscription-status-chip [status]="subscription.subscriptionStatus"
+                        [cancelAtPeriodEnd]="subscription.cancelAtPeriodEnd" />
                 }
-            </mat-card-subtitle>
+            </div>
             </mat-card-header>
             <mat-divider></mat-divider>
             <mat-card-content>

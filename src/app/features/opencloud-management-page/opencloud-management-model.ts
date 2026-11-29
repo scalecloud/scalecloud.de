@@ -56,6 +56,7 @@ export interface OpenCloudUpdateOwnerStorageRequest {
 
 export interface OpenCloudOverviewReply {
   subscriptionID: string;
+  customName?: string;
   totalQuantity: number;
   storageAmount: number;
   storageUnit: string;

@@ -65,7 +65,7 @@ describe('OpenCloudSpaces', () => {
     const usageActions = fixture.nativeElement.querySelector('app-opencloud-storage-usage .usage-actions');
     expect(usageActions?.querySelector('strong')?.textContent?.trim()).toBe('25 %');
     expect(usageActions?.querySelector('.allocation-control')).toBeTruthy();
-    expect((fixture.nativeElement.querySelector('app-opencloud-storage-usage .allocation-control input') as HTMLInputElement).value)
+    expect(fixture.nativeElement.querySelector('app-opencloud-storage-usage .allocation-value')?.textContent?.trim())
       .toBe('2');
     expect(fixture.nativeElement.querySelector('.allocation-details app-opencloud-space-members')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('mat-progress-bar')?.getAttribute('aria-valuenow')).toBe('25');

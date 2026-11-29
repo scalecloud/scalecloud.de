@@ -26,13 +26,14 @@ import {
 import { OpenCloudSummary } from './opencloud-summary/opencloud-summary';
 import { OpenCloudUsers } from './opencloud-users/opencloud-users';
 import { OpenCloudSpaces } from './opencloud-spaces/opencloud-spaces';
+import { SubscriptionDetailCard } from '../subscription-detail-page/subscription-detail-card/subscription-detail-card';
 
 @Component({
   selector: 'app-opencloud-management-page',
   templateUrl: './opencloud-management-page.html',
   styleUrl: './opencloud-management-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIcon, MatProgressBar, MatButton, MatIconButton, MatFormField, MatLabel, MatPrefix, MatSuffix, MatInput, MatTabLink, MatTabNav, MatTabNavPanel, LoadingFailed, OpenCloudSummary, OpenCloudUsers, OpenCloudSpaces],
+  imports: [MatIcon, MatProgressBar, MatButton, MatIconButton, MatFormField, MatLabel, MatPrefix, MatSuffix, MatInput, MatTabLink, MatTabNav, MatTabNavPanel, LoadingFailed, OpenCloudSummary, OpenCloudUsers, OpenCloudSpaces, SubscriptionDetailCard],
 })
 export class OpenCloudManagementPage implements OnInit {
   private readonly client = inject(OpenCloudManagementClient);
@@ -202,7 +203,12 @@ export class OpenCloudManagementPage implements OnInit {
     });
   }
 
-  private mutate(action: () => Observable<unknown>, successMessage: string, onSuccess?: () => void): void {
+  private mutate(
+    action: () => Observable<unknown>,
+    successMessage: string,
+    onSuccess?: () => void,
+    errorMessage = 'Could not update OpenCloud storage. Please try again.',
+  ): void {
     if (this.busy()) return;
     this.busy.set(true);
     this.snackBar.infoDuration('Changes are being saved', 0);
@@ -214,7 +220,7 @@ export class OpenCloudManagementPage implements OnInit {
       },
       error: (error: unknown) => {
         this.log.error('OpenCloud storage update failed', error);
-        this.snackBar.error('Could not update OpenCloud storage. Please try again.');
+        this.snackBar.error(errorMessage);
         this.busy.set(false);
       },
     });
