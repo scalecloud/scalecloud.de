@@ -84,19 +84,41 @@ describe('CheckoutReview', () => {
     vi.clearAllMocks();
   });
 
-  it('shows one order card with the relevant summary and no quantity row', async () => {
+  it('shows the trial, amount due today, recurring amount, and payment method', async () => {
     await setup();
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.querySelectorAll('mat-card')).toHaveLength(1);
     expect(element.querySelectorAll('button')).toHaveLength(1);
+    const card = element.querySelector('mat-card');
+    expect(card?.textContent).toContain('Review your order');
+    expect(card?.classList.contains('sc-card--full-width')).toBe(false);
     expect(element.textContent).toContain('OpenCloud');
-    expect(element.textContent).toContain('100GB');
+    expect(element.textContent).toContain('1 × 100 GB each');
+    expect(element.textContent).toContain('Total storage: 100 GB');
     expect(element.textContent).toContain('30-day free trial included');
-    expect(element.textContent).toContain('Visa ending in 4242');
-    expect(element.textContent).toContain('Monthly total');
+    expect(element.textContent).toContain('No charge today');
+    expect(element.textContent).toContain('Due today');
+    expect(element.textContent).toContain('€0.00');
+    expect(element.textContent).toContain('After 30-day trial');
+    expect(element.textContent).toContain('€8.00');
+    expect(element.textContent).toContain('**** **** **** 4242 - 12/2026');
+    const paymentLogo = element.querySelector<HTMLImageElement>('.payment-logo');
+    expect(paymentLogo?.getAttribute('src')).toBe('img/logo/payment/visa_logo.png');
+    expect(paymentLogo?.alt).toBe('Visa Logo');
     expect(element.textContent).toContain('Place order');
-    expect(element.textContent).not.toContain('Quantity');
+    expect(card?.querySelector('.disclaimer')).toBeNull();
+  });
+
+  it("shows today's and recurring charges when the order has no trial", async () => {
+    await setup({ quantity: '2' });
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+    expect(text).toContain('No free trial for this order');
+    expect(text).toContain('A free trial is available only when ordering one unit');
+    expect(text).toContain('Due today');
+    expect(text).toContain('€16.00');
+    expect(text).toContain('Renews monthly');
   });
 
   it('emits the selected product and quantity when the order is placed', async () => {
@@ -118,5 +140,8 @@ describe('CheckoutReview', () => {
     const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button');
     expect(button?.disabled).toBe(true);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('No valid payment method');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Payment method required');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Confirm after adding payment method');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('free trial included');
   });
 });

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, beforeEach, it, expect } from 'vitest';
-import { CheckoutCreateSubscriptionReply } from '../../checkout-create-subscription';
+import { CheckoutCreateSubscriptionReply } from '../../models/checkout-create-subscription';
 import { Active } from './active';
 
 describe('Active', () => {

@@ -1,8 +1,4 @@
-<main class="checkout-flow">
-  <app-checkout-stepper
-    [currentStep]="isReview() ? 'review' : 'payment'"
-    (stepSelected)="goToStep($event)" />
-
+<main class="checkout-page">
   @if (isReview()) {
     <app-checkout-review (placeOrder)="createCheckoutSubscription($event)" />
   } @else {

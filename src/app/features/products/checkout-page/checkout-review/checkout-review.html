@@ -1,55 +1,73 @@
-<header class="review-heading">
-  <h1>Review your order</h1>
-  <p>Confirm your subscription and payment method before placing your order.</p>
-</header>
-
 @if (serviceStatus() === ServiceStatus.Loading) {
   <mat-progress-bar mode="query" aria-label="Loading order details" />
 } @else if (serviceStatus() === ServiceStatus.Error) {
   <app-loading-failed />
 } @else {
-  <mat-card class="sc-card sc-card--full-width">
+  <mat-card>
     <mat-card-header>
-      <mat-card-title>{{ product()?.name }}</mat-card-title>
+      <mat-card-title>Review your order</mat-card-title>
     </mat-card-header>
+    <mat-divider></mat-divider>
     <mat-card-content>
-      <div class="review-row">
-        <span>Storage</span>
-        <strong>{{ storageAmount() }}{{ product()?.storageUnit }}</strong>
-      </div>
+      <mat-list aria-label="Order details">
+        <mat-list-item>
+          <span matListItemTitle>{{ product()?.name }}</span>
+          <span matListItemLine>{{ quantity() }} × {{ product()?.storageAmount }} {{ product()?.storageUnit }} each</span>
+          <span matListItemMeta>Total storage: {{ storageAmount() }} {{ product()?.storageUnit }}</span>
+        </mat-list-item>
+      </mat-list>
 
-      <p class="trial-note">
-        @if (isTrialIncluded()) {
-          {{ trialDays() }}-day free trial included.
-        } @else {
-          No free trial is included.
-        }
-      </p>
+      <mat-divider></mat-divider>
+      <mat-list aria-label="Charges">
+        <mat-list-item>
+          <span matListItemTitle>{{ trialStatus().title }}</span>
+          <span matListItemLine>{{ trialStatus().message }}</span>
+        </mat-list-item>
+        <mat-list-item>
+          <span matListItemTitle>Due today</span>
+          <span matListItemMeta>
+            @if (amountDueToday() !== null) {
+              {{ amountDueToday() | currency: product()?.currency : 'symbol' }}
+            } @else {
+              Confirm after adding payment method
+            }
+          </span>
+        </mat-list-item>
+        <mat-list-item>
+          <span matListItemTitle>
+          @if (!hasPaymentMethod()) {
+              Monthly price
+          } @else if (isTrialIncluded()) {
+              After {{ trialDays() }}-day trial
+          } @else {
+              Renews monthly
+          }
+          </span>
+          <span matListItemMeta>{{ monthlyTotal() | currency: product()?.currency : 'symbol' }} / month</span>
+        </mat-list-item>
+      </mat-list>
 
-      <div class="review-row">
-        <span>Payment method</span>
-        <strong>{{ paymentMethodSummary() }}</strong>
-      </div>
+      <mat-divider></mat-divider>
+      <mat-list aria-label="Payment method">
+        <mat-list-item>
+          <span matListItemTitle>Payment method</span>
+          <span matListItemLine>
+            @if (paymentMethodLogo(); as logo) {
+              <img class="payment-logo" [src]="logo.src" [alt]="logo.alt" />
+            }
+            {{ paymentMethodSummary() }}
+          </span>
+        </mat-list-item>
+      </mat-list>
       @if (!hasPaymentMethod()) {
-        <p class="payment-note">Return to Payment to add a valid payment method.</p>
+        <p>Return to Payment to add a valid payment method.</p>
       }
-
-      <div class="review-total">
-        <strong>Monthly total</strong>
-        <div class="review-price">
-          <strong>{{ monthlyTotal() | currency: product()?.currency : 'symbol' : '1.0-0' }}</strong>
-          <span>/ month</span>
-        </div>
-      </div>
     </mat-card-content>
     <mat-card-actions>
-      <button class="place-order" mat-flat-button color="primary" [disabled]="!hasPaymentMethod()" (click)="submitOrder()">
+      <button mat-flat-button color="primary" [disabled]="!hasPaymentMethod()" (click)="submitOrder()">
         Place order
         <mat-icon>arrow_forward</mat-icon>
       </button>
     </mat-card-actions>
   </mat-card>
-  <p class="disclaimer">
-    *Each account is eligible for one trial per product category. Trial availability may be limited.
-  </p>
 }

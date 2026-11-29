@@ -4,12 +4,12 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { of } from 'rxjs';
 import { describe, beforeEach, it, expect, vi } from 'vitest';
 import { CheckoutPage } from './checkout-page';
-import { CheckoutReview } from './checkout-review/checkout-review';
-import { CheckoutCreateSubscriptionRequest } from './checkout-create-subscription';
-import { CheckoutSubscriptionClient } from './checkout-payment/checkout-subscription-client';
+import { CheckoutReview } from '../checkout-review/checkout-review';
+import { CheckoutCreateSubscriptionRequest } from '../models/checkout-create-subscription';
+import { CheckoutSubscriptionClient } from './checkout-subscription-client';
 import { Log } from 'src/app/core/logging/log';
 import { SnackBar } from 'src/app/core/snackbar/snack-bar';
-import { PaymentMethodOverview } from '../../dashboard-page/payment-method-overview/payment-method-overview';
+import { PaymentMethodOverview } from '../../../dashboard-page/payment-method-overview/payment-method-overview';
 
 // ─── Stubs for the child components CheckoutComponent renders ─────────────────
 // CheckoutReview and PaymentMethodOverview each pull in their own
@@ -90,38 +90,4 @@ describe('CheckoutPage', () => {
     expect(checkoutSubscriptionClientMock.createCheckoutSubscription).not.toHaveBeenCalled();
   });
 
-  it('marks the Payment step as completed before returning from Review', () => {
-    component.backToPayment();
-
-    expect(router.navigate).toHaveBeenCalledWith(['/checkout'], {
-      queryParams: {
-        productID: 'prod_123',
-        quantity: '2',
-        allocationPlan: 'o1,u1',
-        step: 'payment',
-      },
-    });
-  });
-
-  it('returns to the plan with the selected quantity', () => {
-    component.goToStep('plan');
-
-    expect(router.navigate).toHaveBeenCalledWith(['/opencloud'], {
-      queryParams: { quantity: '2', allocationPlan: 'o1,u1' },
-    });
-  });
-
-  it('returns to the account step with the payment URL preserved', () => {
-    component.goToStep('account');
-
-    const navigation = vi.mocked(router.navigate).mock.calls[0];
-    expect(navigation?.[0]).toEqual(['/checkout/account']);
-    const returnUrl = navigation?.[1]?.queryParams?.['returnUrl'];
-    expect(typeof returnUrl).toBe('string');
-    expect(router.parseUrl(returnUrl as string).queryParams).toEqual({
-      productID: 'prod_123',
-      quantity: '2',
-      allocationPlan: 'o1,u1',
-    });
-  });
 });

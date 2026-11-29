@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CheckoutCreateSubscriptionReply, CheckoutCreateSubscriptionRequest } from '../checkout-create-subscription';
+import { CheckoutCreateSubscriptionReply, CheckoutCreateSubscriptionRequest } from '../models/checkout-create-subscription';
 import { API_URL } from 'src/app/core/config/api-token';
 
 @Injectable({

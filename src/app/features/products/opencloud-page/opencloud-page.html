@@ -1,6 +1,4 @@
 <main class="opencloud-page">
-    <app-checkout-stepper currentStep="plan" />
-
     @if (serviceStatus() === ServiceStatus.Loading || serviceStatus() === ServiceStatus.Initializing) {
         <div class="loading-panel" aria-label="Loading OpenCloud product">
             <mat-progress-bar mode="query"></mat-progress-bar>

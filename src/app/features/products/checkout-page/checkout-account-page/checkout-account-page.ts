@@ -5,7 +5,6 @@ import { MatCard, MatCardActions, MatCardContent, MatCardHeader, MatCardTitle } 
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { Auth } from 'src/app/core/auth/auth';
 import { Log } from 'src/app/core/logging/log';
-import { CheckoutStepper, type CheckoutStepId } from '../checkout-stepper/checkout-stepper';
 
 @Component({
   selector: 'app-checkout-account-page',
@@ -13,7 +12,6 @@ import { CheckoutStepper, type CheckoutStepId } from '../checkout-stepper/checko
   styleUrl: './checkout-account-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CheckoutStepper,
     MatButton,
     MatCard,
     MatCardActions,
@@ -57,20 +55,5 @@ export class CheckoutAccountPage {
     void this.router.navigateByUrl(this.router.serializeUrl(target)).catch((error: unknown) =>
       this.log.error('Checkout continuation failed', error),
     );
-  }
-
-  goToStep(step: CheckoutStepId): void {
-    if (step !== 'plan') {
-      return;
-    }
-
-    const checkoutUrl = this.router.parseUrl(this.returnTo);
-    const { quantity, allocationPlan } = checkoutUrl.queryParams;
-    void this.router.navigate(['/opencloud'], {
-      queryParams: {
-        ...(typeof quantity === 'string' ? { quantity } : {}),
-        ...(typeof allocationPlan === 'string' ? { allocationPlan } : {}),
-      },
-    }).catch((error: unknown) => this.log.error('Plan navigation failed', error));
   }
 }

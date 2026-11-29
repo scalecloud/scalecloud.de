@@ -71,6 +71,7 @@ describe('CheckoutAccountPage', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('person@example.com');
+    expect(fixture.nativeElement.querySelector('.account-email')?.textContent).toBe('person@example.com');
     fixture.nativeElement.querySelector('.account-content mat-card-actions button').click();
 
     const target = vi.mocked(router.navigateByUrl).mock.calls[0]?.[0];
@@ -80,14 +81,6 @@ describe('CheckoutAccountPage', () => {
       quantity: '2',
       allocationPlan: 'o1,u2',
       step: 'payment',
-    });
-  });
-
-  it('returns to the selected plan when Plan is clicked', () => {
-    fixture.componentInstance.goToStep('plan');
-
-    expect(router.navigate).toHaveBeenCalledWith(['/opencloud'], {
-      queryParams: { quantity: '2', allocationPlan: 'o1,u2' },
     });
   });
 });

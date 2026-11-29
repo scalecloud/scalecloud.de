@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { describe, beforeEach, afterEach, it, expect } from 'vitest';
-import { CheckoutCreateSubscriptionReply, CheckoutCreateSubscriptionRequest } from '../checkout-create-subscription';
+import { CheckoutCreateSubscriptionReply, CheckoutCreateSubscriptionRequest } from '../models/checkout-create-subscription';
 import { API_URL } from 'src/app/core/config/api-token';
 import { CheckoutSubscriptionClient } from './checkout-subscription-client';
 

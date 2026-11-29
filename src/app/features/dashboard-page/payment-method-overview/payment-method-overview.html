@@ -1,4 +1,4 @@
-<mat-card class="sc-card" [class.sc-card--full-width]="checkoutMode()">
+<mat-card class="sc-card">
   @if (serviceStatus() === ServiceStatus.Loading) {
     <mat-progress-bar mode="query" />
     <mat-card-header>
@@ -26,47 +26,12 @@
       @if (hasPaymentMethod()) {
         <mat-list>
           <mat-list-item>
-            @if (isCreditCard()) {
-              @switch (true) {
-                @case (isAmericanExpress()) {
-                  <img src="img/logo/payment/amex_logo.png" alt="American Express Logo" />
-                }
-                @case (isDinersClub()) {
-                  <img src="img/logo/payment/dinersclub_logo.svg" alt="Diners Club Logo" />
-                }
-                @case (isDiscover()) {
-                  <img src="img/logo/payment/discover_logo.jpg" alt="Discover Logo" />
-                }
-                @case (isEFTPOS()) {
-                  <img src="img/logo/payment/eftpos_logo.png" alt="eftpos Australia Logo" />
-                }
-                @case (isJCB()) {
-                  <img src="img/logo/payment/jcb_logo.gif" alt="Japan Credit Bureau (JCB) Logo" />
-                }
-                @case (isUnionPay()) {
-                  <img src="img/logo/payment/union_logo.svg" alt="UnionPay Logo" />
-                }
-                @case (isMasterCard()) {
-                  <img src="img/logo/payment/mastercard_logo.png" alt="MasterCard Logo" />
-                }
-                @case (isVisa()) {
-                  <img src="img/logo/payment/visa_logo.png" alt="Visa Logo" />
-                }
-                @default {
-                  <mat-icon>credit_card</mat-icon>
-                }
-              }
-              {{ paymentMethodDisplay() }}
-            } @else if (isSEPA()) {
-              <img src="img/logo/payment/sepa_logo.jpg" alt="SEPA Logo" />
-              {{ paymentMethodDisplay() }}
-            } @else if (isPayPal()) {
-              <img src="img/logo/payment/paypal_logo.png" alt="PayPal Logo" />
-              {{ paymentMethodDisplay() }}
+            @if (paymentMethodLogo(); as logo) {
+              <img [src]="logo.src" [alt]="logo.alt" />
             } @else {
               <mat-icon>credit_card</mat-icon>
-              {{ paymentMethodDisplay() }}
             }
+            {{ paymentMethodDisplay() }}
           </mat-list-item>
         </mat-list>
       } @else if (checkoutMode()) {

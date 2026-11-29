@@ -21,6 +21,10 @@ mat-card-actions {
   white-space: nowrap;
 }
 
+.account-email {
+  color: var(--sc-accent-light);
+}
+
 .account-action:not(.continue-payment-action) {
   width: 12rem;
   min-width: 12rem;

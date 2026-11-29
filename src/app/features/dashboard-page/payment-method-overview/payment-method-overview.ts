@@ -12,6 +12,8 @@ import { MatButton } from '@angular/material/button';
 import { LoadingFailed } from '../../../shared/loading-failed/loading-failed';
 import { Log } from 'src/app/core/logging/log';
 import { ReturnUrl } from 'src/app/core/redirect/return-url';
+import { formatPaymentMethodDisplay } from 'src/app/shared/payment-method-display';
+import { getPaymentMethodLogo } from 'src/app/shared/payment-method-logo';
 
 @Component({
   selector: 'app-payment-method-overview',
@@ -46,35 +48,9 @@ export class PaymentMethodOverview implements OnInit {
   readonly continueToReview = output<void>();
 
   readonly hasPaymentMethod = computed(() => this.reply()?.has_valid_payment_method ?? false);
-  readonly isCreditCard = computed(() => this.reply()?.type === 'card');
-  readonly isSEPA = computed(() => this.reply()?.type === 'sepa_debit');
-  readonly isPayPal = computed(() => this.reply()?.type === 'paypal');
+  readonly paymentMethodLogo = computed(() => getPaymentMethodLogo(this.reply()));
 
-  readonly cardBrand = computed(() => {
-    const brand = this.reply()?.card?.brand ?? '';
-    return brand ? brand[0].toUpperCase() + brand.slice(1).toLowerCase() : '';
-  });
-
-  readonly isAmericanExpress = computed(() => this.reply()?.card?.brand === 'amex');
-  readonly isDinersClub = computed(() => this.reply()?.card?.brand === 'diners');
-  readonly isDiscover = computed(() => this.reply()?.card?.brand === 'discover');
-  readonly isEFTPOS = computed(() => this.reply()?.card?.brand === 'eftpos_au');
-  readonly isJCB = computed(() => this.reply()?.card?.brand === 'jcb');
-  readonly isMasterCard = computed(() => this.reply()?.card?.brand === 'mastercard');
-  readonly isUnionPay = computed(() => this.reply()?.card?.brand === 'unionpay');
-  readonly isVisa = computed(() => this.reply()?.card?.brand === 'visa');
-  readonly isUnknownCreditCard = computed(() => this.reply()?.card?.brand === 'unknown');
-
-  readonly paymentMethodDisplay = computed(() => {
-    const data = this.reply();
-    if (!data) return '';
-    switch (data.type) {
-      case 'card':     return this.formatCard(data);
-      case 'sepa_debit': return this.formatSepaDebit(data);
-      case 'paypal':   return data.paypal.email;
-      default:         return '';
-    }
-  });
+  readonly paymentMethodDisplay = computed(() => formatPaymentMethodDisplay(this.reply()) ?? '');
 
   ngOnInit(): void {
     this.loadPaymentMethodOverview();
@@ -99,16 +75,4 @@ export class PaymentMethodOverview implements OnInit {
     });
   }
 
-  private formatCard(data: PaymentMethodOverviewReply): string {
-    const { last4, exp_month, exp_year } = data.card;
-    return `**** **** **** ${last4} - ${exp_month}/${exp_year}`;
-  }
-
-  private formatSepaDebit(data: PaymentMethodOverviewReply): string {
-    const { country, last4 } = data.sepa_debit;
-    const formattedLast4 = last4.length === 4
-      ? `${last4.slice(0, 2)} ${last4.slice(2, 4)}`
-      : last4;
-    return `${country}** **** **** **** **${formattedLast4}`;
-  }
 }

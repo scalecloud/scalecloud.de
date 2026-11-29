@@ -9,15 +9,14 @@ import { Product } from '../product-model';
 import { ServiceStatus } from 'src/app/shared/client-status';
 import { LoadingFailed } from '../../../shared/loading-failed/loading-failed';
 import { Log } from 'src/app/core/logging/log';
-import { CheckoutStepper } from '../checkout-page/checkout-stepper/checkout-stepper';
-import { decodeAllocationPlan, encodeAllocationPlan, type AllocationPlanItem } from '../checkout-page/allocation-plan';
+import { decodeAllocationPlan, encodeAllocationPlan, type AllocationPlanItem } from './allocation-plan';
 
 @Component({
   selector: 'app-opencloud-page',
   templateUrl: './opencloud-page.html',
   styleUrl: './opencloud-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, MatButton, MatIcon, MatProgressBar, LoadingFailed, CheckoutStepper],
+  imports: [CurrencyPipe, MatButton, MatIcon, MatProgressBar, LoadingFailed],
 })
 export class OpenCloudPage implements OnInit {
   private readonly productClient = inject(ProductClient);

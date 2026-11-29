@@ -1,6 +1,4 @@
 <main class="checkout-account-page">
-  <app-checkout-stepper currentStep="account" (stepSelected)="goToStep($event)" />
-
   <section class="account-content">
     @if (!authResolved()) {
       <mat-progress-bar mode="query" aria-label="Checking account status" />
@@ -11,7 +9,13 @@
         </mat-card-header>
         @if (isAuthenticated()) {
           <mat-card-content>
-            <p>Signed in{{ user()?.email ? ' as ' + user()?.email : '' }}.</p>
+            <p>
+              @if (user()?.email; as email) {
+                Signed in as <strong class="account-email">{{ email }}</strong>.
+              } @else {
+                Signed in.
+              }
+            </p>
           </mat-card-content>
           <mat-card-actions>
             <button

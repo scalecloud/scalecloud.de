@@ -94,33 +94,6 @@ describe('PaymentOverviewComponent', () => {
     expect(component.reply()).toEqual(mockReply);
   });
 
-  describe('computed: payment type flags', () => {
-    it('should detect credit card type', async () => {
-      const { fixture, component } = await createComponent();
-      await fixture.whenStable();
-
-      expect(component.isCreditCard()).toBe(true);
-      expect(component.isSEPA()).toBe(false);
-      expect(component.isPayPal()).toBe(false);
-    });
-
-    it('should detect SEPA type', async () => {
-      const { fixture, component } = await createComponent({ reply: { ...mockReply, type: 'sepa_debit' } });
-      await fixture.whenStable();
-
-      expect(component.isSEPA()).toBe(true);
-      expect(component.isCreditCard()).toBe(false);
-    });
-
-    it('should detect PayPal type', async () => {
-      const { fixture, component } = await createComponent({ reply: { ...mockReply, type: 'paypal' } });
-      await fixture.whenStable();
-
-      expect(component.isPayPal()).toBe(true);
-      expect(component.isCreditCard()).toBe(false);
-    });
-  });
-
   describe('computed: paymentMethodDisplay', () => {
     it('should format card display correctly', async () => {
       const { fixture, component } = await createComponent();
@@ -141,28 +114,26 @@ describe('PaymentOverviewComponent', () => {
     });
   });
 
-  describe('computed: card brand flags', () => {
-    it('should detect visa', async () => {
+  describe('computed: paymentMethodLogo', () => {
+    it('selects the matching card logo', async () => {
       const { fixture, component } = await createComponent();
       await fixture.whenStable();
-      expect(component.isVisa()).toBe(true);
-    });
-
-    it('should detect amex', async () => {
-      const { fixture, component } = await createComponent({
-        reply: { ...mockReply, card: { ...mockReply.card, brand: 'amex' } },
+      expect(component.paymentMethodLogo()).toEqual({
+        src: 'img/logo/payment/visa_logo.png',
+        alt: 'Visa Logo',
       });
-      await fixture.whenStable();
-      expect(component.isAmericanExpress()).toBe(true);
-      expect(component.isVisa()).toBe(false);
     });
-  });
 
-  describe('computed: cardBrand', () => {
-    it('should capitalize the brand name', async () => {
-      const { fixture, component } = await createComponent();
-      await fixture.whenStable();
-      expect(component.cardBrand()).toBe('Visa');
+    it('selects the SEPA logo', async () => {
+      const sepa = await createComponent({ reply: { ...mockReply, type: 'sepa_debit' } });
+      await sepa.fixture.whenStable();
+      expect(sepa.component.paymentMethodLogo()?.src).toBe('img/logo/payment/sepa_logo.jpg');
+    });
+
+    it('selects the PayPal logo', async () => {
+      const paypal = await createComponent({ reply: { ...mockReply, type: 'paypal' } });
+      await paypal.fixture.whenStable();
+      expect(paypal.component.paymentMethodLogo()?.src).toBe('img/logo/payment/paypal_logo.png');
     });
   });
 
@@ -200,6 +171,7 @@ describe('PaymentOverviewComponent', () => {
 
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('mat-card')).not.toBeNull();
+    expect(element.querySelector('mat-card img')?.getAttribute('src')).toBe('img/logo/payment/visa_logo.png');
     expect(element.querySelector('mat-card-actions button')?.textContent).toContain('Change payment method');
     expect(element.textContent).toContain('**** **** **** 4242');
   });
@@ -214,7 +186,7 @@ describe('PaymentOverviewComponent', () => {
 
     const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('mat-card-actions button:last-child');
     expect((fixture.nativeElement as HTMLElement).querySelector('mat-card')?.classList)
-      .toContain('sc-card--full-width');
+      .not.toContain('sc-card--full-width');
     expect(button?.classList).toContain('continue-to-review');
     expect(button?.textContent).toContain('Continue to review');
     button?.click();

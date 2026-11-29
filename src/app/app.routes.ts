@@ -11,24 +11,31 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        loadComponent: () => import('./features/home-page/home-page').then(m => m.HomePage)
+        loadComponent: () => import('./features/products/checkout-page/checkout-flow/checkout-flow-shell/checkout-flow-shell').then(m => m.CheckoutFlowShell),
+        children: [
+          {
+            path: 'opencloud',
+            loadComponent: () => import('./features/products/opencloud-page/opencloud-page').then(m => m.OpenCloudPage)
+          },
+          {
+            path: 'checkout/account',
+            loadComponent: () => import('./features/products/checkout-page/checkout-account-page/checkout-account-page').then(m => m.CheckoutAccountPage)
+          },
+          {
+            path: 'checkout',
+            canActivate: [checkoutGuard],
+            loadComponent: () => import('./features/products/checkout-page/checkout-payment/checkout-page').then(m => m.CheckoutPage)
+          },
+        ],
       },
       {
-        path: 'opencloud',
-        loadComponent: () => import('./features/products/opencloud-page/opencloud-page').then(m => m.OpenCloudPage)
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('./features/home-page/home-page').then(m => m.HomePage)
       },
       {
         path: 'synology',
         loadComponent: () => import('./features/products/synology-page/synology-page').then(m => m.SynologyPage)
-      },
-      {
-        path: 'checkout/account',
-        loadComponent: () => import('./features/products/checkout-page/checkout-account-page/checkout-account-page').then(m => m.CheckoutAccountPage)
-      },
-      {
-        path: 'checkout',
-        canActivate: [checkoutGuard],
-        loadComponent: () => import('./features/products/checkout-page/checkout-page').then(m => m.CheckoutPage)
       },
       {
         path: 'checkout/status',
@@ -41,7 +48,6 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         canActivateChild: [dashboardGuard],
-        data: { breadcrumb: 'Subscriptions' },
         children: [
           {
             path: '',

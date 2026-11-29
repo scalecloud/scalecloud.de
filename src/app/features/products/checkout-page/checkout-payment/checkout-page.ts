@@ -2,20 +2,19 @@ import { Component, ChangeDetectionStrategy, computed, inject } from '@angular/c
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
-import { CheckoutReview } from './checkout-review/checkout-review';
-import { CheckoutCreateSubscriptionReply, CheckoutCreateSubscriptionRequest } from './checkout-create-subscription';
-import { CheckoutSubscriptionClient } from './checkout-payment/checkout-subscription-client';
+import { CheckoutReview } from '../checkout-review/checkout-review';
+import { CheckoutCreateSubscriptionReply, CheckoutCreateSubscriptionRequest } from '../models/checkout-create-subscription';
+import { CheckoutSubscriptionClient } from './checkout-subscription-client';
 import { Log } from 'src/app/core/logging/log';
 import { SnackBar } from 'src/app/core/snackbar/snack-bar';
-import { PaymentMethodOverview } from '../../dashboard-page/payment-method-overview/payment-method-overview';
-import { CheckoutStepper, CheckoutStepId } from './checkout-stepper/checkout-stepper';
+import { PaymentMethodOverview } from '../../../dashboard-page/payment-method-overview/payment-method-overview';
 
 @Component({
     selector: 'app-checkout-page',
     templateUrl: './checkout-page.html',
     styleUrls: ['./checkout-page.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [PaymentMethodOverview, CheckoutReview, CheckoutStepper]
+    imports: [PaymentMethodOverview, CheckoutReview]
 })
 export class CheckoutPage {
   private readonly log = inject(Log);
@@ -46,52 +45,6 @@ export class CheckoutPage {
         step: 'review',
       },
     }).catch((error: unknown) => this.log.error('Order review navigation failed', error));
-  }
-
-  backToPayment(): void {
-    void this.router.navigate(['/checkout'], {
-      queryParams: {
-        productID: this.queryParamMap().get('productID'),
-        quantity: this.queryParamMap().get('quantity'),
-        ...this.allocationPlanQueryParam(),
-        step: 'payment',
-      },
-    }).catch((error: unknown) => this.log.error('Checkout navigation failed', error));
-  }
-
-  goToStep(step: CheckoutStepId): void {
-    const currentIndex = this.isReview() ? 3 : 2;
-    const selectedIndex = ['plan', 'account', 'payment', 'review'].indexOf(step);
-    if (selectedIndex < 0 || selectedIndex >= currentIndex) {
-      return;
-    }
-
-    if (step === 'plan') {
-      void this.router.navigate(['/opencloud'], {
-        queryParams: {
-          quantity: this.queryParamMap().get('quantity'),
-          ...this.allocationPlanQueryParam(),
-        },
-      }).catch((error: unknown) => this.log.error('Plan navigation failed', error));
-      return;
-    }
-
-    if (step === 'account') {
-      const returnUrl = this.router.createUrlTree(['/checkout'], {
-        queryParams: {
-          productID: this.queryParamMap().get('productID'),
-          quantity: this.queryParamMap().get('quantity'),
-          ...this.allocationPlanQueryParam(),
-        },
-      }).toString();
-
-      void this.router.navigate(['/checkout/account'], {
-        queryParams: { returnUrl },
-      }).catch((error: unknown) => this.log.error('Account navigation failed', error));
-      return;
-    }
-
-    this.backToPayment();
   }
 
   async createCheckoutSubscription(checkoutIntegrationRequest: CheckoutCreateSubscriptionRequest): Promise<void> {
