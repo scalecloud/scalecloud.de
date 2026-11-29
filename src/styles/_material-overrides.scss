@@ -3,14 +3,14 @@
 html {
   @include mat.button-overrides(
     (
-      filled-container-shape: 999px,
-      filled-container-height: 50px,
-      filled-horizontal-padding: 44px,
-      filled-label-text-size: 15px,
+      filled-container-shape: 62.4375rem,
+      filled-container-height: 3.125rem,
+      filled-horizontal-padding: 2.75rem,
+      filled-label-text-size: 0.9375rem,
       filled-label-text-weight: 800,
-      outlined-container-shape: 999px,
+      outlined-container-shape: 62.4375rem,
       outlined-label-text-weight: 700,
-      text-container-shape: 999px,
+      text-container-shape: 62.4375rem,
       text-label-text-weight: 700,
     )
   );

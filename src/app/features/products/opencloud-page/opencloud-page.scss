@@ -12,7 +12,7 @@
 
 .intro {
   padding: 0 0 1.75rem;
-  border-bottom: 1px solid var(--sc-border);
+  border-bottom: 0.0625rem solid var(--sc-border);
 }
 
 .intro h1 {
@@ -68,7 +68,7 @@
 
 .monthly-metric {
   padding-top: 0.9rem;
-  border-top: 1px solid var(--sc-border);
+  border-top: 0.0625rem solid var(--sc-border);
 }
 
 .storage-total,
@@ -113,7 +113,7 @@
 .summary-footnote {
   margin: 0 0 1.1rem;
   padding-top: 0.95rem;
-  border-top: 1px solid var(--sc-border);
+  border-top: 0.0625rem solid var(--sc-border);
   color: var(--sc-text-body);
   font-size: 0.82rem;
   line-height: 1.45;
@@ -140,7 +140,7 @@
   min-height: 12rem;
   margin-top: 2rem;
   padding: 1rem;
-  border: 1px solid var(--sc-border);
+  border: 0.0625rem solid var(--sc-border);
   border-radius: 0.65rem;
   background: var(--mat-sys-surface-container);
 }
@@ -152,7 +152,7 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.45rem 0.25rem;
-  border-bottom: 1px solid var(--sc-border);
+  border-bottom: 0.0625rem solid var(--sc-border);
 }
 
 .allocation-identity {
@@ -197,8 +197,8 @@
 }
 
 .remove-allocation:focus-visible {
-  outline: 2px solid var(--sc-accent-light);
-  outline-offset: -2px;
+  outline: 0.125rem solid var(--sc-accent-light);
+  outline-offset: -0.125rem;
 }
 
 .tb-label {
@@ -232,7 +232,7 @@
 .allocation-preview-note {
   margin: 1rem 0 0;
   padding-top: 0.85rem;
-  border-top: 1px solid var(--sc-border);
+  border-top: 0.0625rem solid var(--sc-border);
   font-size: 0.78rem;
   line-height: 1.45;
 }

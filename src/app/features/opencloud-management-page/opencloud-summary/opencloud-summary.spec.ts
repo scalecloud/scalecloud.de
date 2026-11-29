@@ -55,6 +55,16 @@ describe('OpenCloudSummary', () => {
     expect(text).not.toContain('Free');
   });
 
+  it('omits trailing zeros for whole storage amounts but preserves meaningful decimals', () => {
+    let summary = fixture.nativeElement.querySelector('.allocated-total > span').textContent.trim();
+    expect(summary).toBe('6 TB allocated of 8 TB total');
+
+    fixture.componentRef.setInput('overview', { ...overview, totalQuantity: 9, storageAmount: 0.5 });
+    fixture.detectChanges();
+    summary = fixture.nativeElement.querySelector('.allocated-total > span').textContent.trim();
+    expect(summary).toBe('3 TB allocated of 4.5 TB total');
+  });
+
   it('aggregates owner, users, and space usage by day', () => {
     expect(component.currentUsage()).toBeCloseTo(2.1);
     expect(component.usageDelta()).toBeCloseTo(0.4);

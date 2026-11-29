@@ -90,13 +90,13 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   margin: 0;
-  border-top: 1px solid var(--invite-line);
+  border-top: 0.0625rem solid var(--invite-line);
 }
 
 .invitation-details div {
   min-width: 0;
   padding: 0.8rem 0.75rem 0.8rem 0;
-  border-bottom: 1px solid var(--invite-line);
+  border-bottom: 0.0625rem solid var(--invite-line);
 }
 
 .invitation-details dt {

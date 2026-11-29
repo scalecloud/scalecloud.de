@@ -2,8 +2,7 @@
   <div class="allocation-overview">
     <h2 id="pool-title">Storage allocation</h2>
     <div class="allocated-total">
-      <strong>{{ allocatedStorage() | number:'1.2-2' }}</strong>
-      <span class="sc-text-muted">{{ overview().storageUnit }} of {{ totalStorage() | number:'1.2-2' }} {{ overview().storageUnit }} allocated</span>
+      <span class="sc-text-lead">{{ allocatedStorage() | number:'1.0-2' }} {{ overview().storageUnit }} allocated of {{ totalStorage() | number:'1.0-2' }} {{ overview().storageUnit }} total</span>
       <button mat-flat-button type="button" (click)="manageTotal.emit()">
         <mat-icon aria-hidden="true">open_in_new</mat-icon> Change total storage
       </button>
@@ -18,15 +17,15 @@
     <div class="allocation-tiles">
       <div class="allocation-tile users-allocation">
         <span class="sc-section-title">Users</span>
-        <strong>{{ usersStorage() | number:'1.2-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
+        <strong>{{ usersStorage() | number:'1.0-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
       </div>
       <div class="allocation-tile spaces-allocation">
         <span class="sc-section-title">Spaces</span>
-        <strong>{{ spacesStorage() | number:'1.2-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
+        <strong>{{ spacesStorage() | number:'1.0-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
       </div>
       <div class="allocation-tile">
         <span class="sc-section-title">Unallocated</span>
-        <strong>{{ availableStorage() | number:'1.2-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
+        <strong>{{ availableStorage() | number:'1.0-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
       </div>
     </div>
 
@@ -34,10 +33,10 @@
 
   <div class="usage-overview">
     @if (usageSeries().length > 0) {
-      <div class="usage-total">{{ currentUsage() * overview().storageAmount | number:'1.2-2' }}<small class="sc-text-muted">{{ overview().storageUnit }}</small></div>
+      <div class="usage-total">{{ currentUsage() * overview().storageAmount | number:'1.0-2' }}<small class="sc-text-muted">{{ overview().storageUnit }}</small></div>
       @if (usageSeries().length > 1) {
         <span class="sc-text-muted">
-          {{ usageDelta() >= 0 ? '+' : '' }}{{ usageDelta() * overview().storageAmount | number:'1.2-2' }} {{ overview().storageUnit }}
+          {{ usageDelta() >= 0 ? '+' : '' }}{{ usageDelta() * overview().storageAmount | number:'1.0-2' }} {{ overview().storageUnit }}
         </span>
       }
       <div class="usage-chart">
@@ -65,7 +64,7 @@
     } @else {
       <div class="usage-empty">
         <mat-icon aria-hidden="true">monitoring</mat-icon>
-        <span class="sc-text-muted">No daily usage history yet</span>
+        <span class="sc-text-body">No daily usage history yet</span>
       </div>
     }
   </div>

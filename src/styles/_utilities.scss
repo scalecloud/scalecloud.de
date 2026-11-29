@@ -14,20 +14,28 @@ html .mat-mdc-unelevated-button:not(:disabled) {
 
 .sc-section-title {
   color: var(--sc-accent-light);
-  font-size: 12px;
+  font-size: var(--sc-font-size-small);
   font-weight: 700;
-  letter-spacing: 1.5px;
+  letter-spacing: 0.09375rem;
   text-transform: uppercase;
 }
 
 .sc-text-body {
   color: var(--sc-text-body);
+  font-size: var(--sc-font-size-body);
+  line-height: 1.5;
+}
+
+.sc-text-lead {
+  color: var(--sc-text-body);
+  font-size: var(--sc-font-size-lead);
+  line-height: 1.4;
 }
 
 .sc-text-muted {
   color: var(--sc-text-muted);
-  font-size: 13px;
-  line-height: 21px;
+  font-size: var(--sc-font-size-small);
+  line-height: 1.3125rem;
 }
 
 .sc-stepper {
@@ -36,7 +44,7 @@ html .mat-mdc-unelevated-button:not(:disabled) {
   flex: 0 0 auto;
   align-items: center;
   overflow: hidden;
-  border: 1px solid var(--sc-border);
+  border: 0.0625rem solid var(--sc-border);
   border-radius: 0.35rem;
   background: var(--mat-sys-surface-container-low);
 }
@@ -87,7 +95,7 @@ html .mat-mdc-unelevated-button:not(:disabled) {
 
 .sc-stepper button:focus-visible,
 .sc-stepper input:focus-visible {
-  outline: 2px solid var(--sc-accent-light);
-  outline-offset: -2px;
+  outline: 0.125rem solid var(--sc-accent-light);
+  outline-offset: -0.125rem;
 }
 

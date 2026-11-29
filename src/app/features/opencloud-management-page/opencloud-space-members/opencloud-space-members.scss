@@ -8,7 +8,7 @@
   min-width: 0;
   gap: 0.5rem;
   padding: 0.75rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  border-top: 0.0625rem solid rgba(148, 163, 184, 0.14);
   border-radius: 0.5rem;
   background: var(--mat-sys-surface-container-low);
 }
@@ -26,7 +26,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  border-bottom: 0.0625rem solid rgba(148, 163, 184, 0.1);
 }
 
 .member-info {
@@ -42,14 +42,13 @@
 }
 
 .member-info strong {
-  font-size: 0.8rem;
+  font-size: var(--sc-font-size-small);
   font-weight: 600;
 }
 
-.member-info span,
-.members-empty {
+.member-info span {
   color: var(--sc-text-muted);
-  font-size: 0.7rem;
+  font-size: var(--sc-font-size-small);
 }
 
 .remove-member {

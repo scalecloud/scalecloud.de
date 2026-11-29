@@ -1,6 +1,6 @@
 @if (storageQuantity() > 0 || hasUsage()) {
   <div class="usage">
-    <div class="usage-copy">
+    <div class="usage-copy sc-text-body">
       <span>Used {{ usedQuantity() * storageAmount() | number:'1.0-2' }} of {{ storageQuantity() * storageAmount() | number:'1.0-2' }} {{ storageUnit() }}</span>
       <div class="usage-actions">
         <strong>{{ usagePercent() | number:'1.0-0' }} %</strong>
@@ -35,13 +35,13 @@
           <circle [attr.cx]="usageChart().lastX" [attr.cy]="usageChart().lastY" r="2.5" fill="#67e8f9" />
         </svg>
       } @else {
-        <span class="history-empty sc-text-muted">No usage history yet</span>
+        <span class="history-empty sc-text-body">No usage history yet</span>
       }
     </div>
   </div>
 } @else {
   <div class="unassigned-storage">
-    <span class="sc-text-muted">No storage assigned</span>
+    <span class="sc-text-body">No storage assigned</span>
     <button mat-flat-button type="button" [disabled]="busy() || availableQuantity() < 1"
       (click)="assignFirstUnit.emit()">Assign 1 unit</button>
   </div>

@@ -26,12 +26,6 @@ h2 {
   margin: 1rem 0 0;
 }
 
-.allocated-total strong {
-  font-size: clamp(2rem, 5vw, 3rem);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
 .capacity-segments {
   display: flex;
   height: 1.5rem;
@@ -54,7 +48,7 @@ h2 {
 }
 
 .free-segment {
-  border: 1px dashed var(--sc-accent-light);
+  border: 0.0625rem dashed var(--sc-accent-light);
 }
 
 .allocation-tiles {

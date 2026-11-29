@@ -3,7 +3,7 @@
   overflow: hidden;
   padding: var(--sc-card-padding);
   background: var(--mat-sys-surface-container);
-  border: 1px solid var(--sc-border);
+  border: 0.0625rem solid var(--sc-border);
   border-radius: var(--sc-radius-card);
   box-shadow: none;
 }
@@ -14,7 +14,7 @@ html .mat-mdc-card {
 }
 
 .sc-card--compact {
-  padding: clamp(18px, 2.6vw, 20px) clamp(20px, 3.125vw, 24px);
+  padding: clamp(1.125rem, 2.6vw, 1.25rem) clamp(1.25rem, 3.125vw, 1.5rem);
 }
 
 .sc-card .mat-mdc-card-title.sc-card-title-with-icon {
@@ -32,11 +32,11 @@ html .mat-mdc-card {
 }
 
 .sc-card .mat-mdc-card-header {
-  padding: 0 0 16px;
+  padding: 0 0 1rem;
 }
 
 .sc-card .mat-mdc-card-actions {
-  padding: 16px 0 0;
+  padding: 1rem 0 0;
 }
 
 html .mat-mdc-card .mat-mdc-card-actions > :only-child {

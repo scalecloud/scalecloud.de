@@ -35,6 +35,10 @@ html {
   --sc-text-muted: #a9b8cc;
   --sc-text-label: #7e8ea6;
 
+  --sc-font-size-small: 0.875rem;
+  --sc-font-size-body: 1rem;
+  --sc-font-size-lead: 1.25rem;
+
   --sc-status-neutral-bg: #17212d;
   --sc-status-neutral-border: #425367;
   --sc-status-neutral-text: #c8d4e6;
@@ -64,7 +68,7 @@ html {
 
   --sc-page-gradient: linear-gradient(180deg, var(--sc-bg-start) 0%, var(--sc-bg-end) 100%);
   --sc-cta-gradient: linear-gradient(135deg, #22ffff, #00c2d1);
-  --sc-cta-glow: 0 0 18px rgba(34, 211, 238, 0.55), 0 0 44px rgba(8, 145, 178, 0.35);
+  --sc-cta-glow: 0 0 1.125rem rgba(34, 211, 238, 0.55), 0 0 2.75rem rgba(8, 145, 178, 0.35);
   --sc-accent-line: linear-gradient(
     90deg,
     rgba(34, 211, 238, 0) 0%,
@@ -73,6 +77,6 @@ html {
     #22d3ee 82%,
     rgba(34, 211, 238, 0) 100%
   );
-  --sc-radius-card: 20px;
-  --sc-card-padding: clamp(32px, 5.73vw, 44px) clamp(26px, 5.73vw, 44px);
+  --sc-radius-card: 1.25rem;
+  --sc-card-padding: clamp(2rem, 5.73vw, 2.75rem) clamp(1.625rem, 5.73vw, 2.75rem);
 }

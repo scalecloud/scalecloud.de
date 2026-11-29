@@ -10,8 +10,8 @@ body {
   background-image: var(--sc-page-gradient);
   background-attachment: fixed;
   color: var(--sc-text);
-  font-size: 15px;
-  line-height: 24px;
+  font-size: var(--sc-font-size-body);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
 }
@@ -20,9 +20,9 @@ body {
   color-scheme: light;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 47.9375rem) {
   #jsd-widget {
-    translate: 0 calc(0rem - var(--mobile-bottom-nav-height, 4rem) - env(safe-area-inset-bottom) - 0.75rem);
+    translate: 0 calc(0 - var(--mobile-bottom-nav-height, 4rem) - env(safe-area-inset-bottom) - 0.75rem);
   }
 }
 
@@ -39,6 +39,6 @@ h3 {
 }
 
 h1 {
-  font-size: 23px;
-  line-height: 30px;
+  font-size: 1.4375rem;
+  line-height: 1.875rem;
 }
