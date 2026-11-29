@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
@@ -9,39 +9,35 @@ import { Product } from '../product-model';
 import { ServiceStatus } from 'src/app/shared/client-status';
 import { LoadingFailed } from '../../../shared/loading-failed/loading-failed';
 import { Log } from 'src/app/core/logging/log';
-
-type AllocationKind = 'owner' | 'user' | 'space';
-
-interface StorageAllocation {
-  id: number;
-  kind: AllocationKind;
-  label: string;
-  units: number;
-}
+import { CheckoutStepper } from '../checkout-page/checkout-stepper/checkout-stepper';
+import { decodeAllocationPlan, encodeAllocationPlan, type AllocationPlanItem } from '../checkout-page/allocation-plan';
 
 @Component({
   selector: 'app-opencloud-page',
   templateUrl: './opencloud-page.html',
   styleUrl: './opencloud-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, MatButton, MatIcon, MatProgressBar, LoadingFailed],
+  imports: [CurrencyPipe, MatButton, MatIcon, MatProgressBar, LoadingFailed, CheckoutStepper],
 })
 export class OpenCloudPage implements OnInit {
   private readonly productClient = inject(ProductClient);
+  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly log = inject(Log);
 
   readonly ServiceStatus = ServiceStatus;
   readonly serviceStatus = signal(ServiceStatus.Initializing);
   readonly product = signal<Product | null>(null);
-  readonly allocations = signal<StorageAllocation[]>([
-    { id: 0, kind: 'owner', label: 'You', units: 1 },
-  ]);
+  readonly allocations = signal<AllocationPlanItem[]>(this.initialAllocations());
   readonly quantity = computed(() => this.allocations().reduce((total, allocation) => total + allocation.units, 0));
   readonly totalStorage = computed(() => this.quantity() * (this.product()?.storageAmount ?? 1));
   readonly totalPrice = computed(() => (this.product()?.pricePerMonth ?? 0) * this.quantity() / 100);
   readonly isTrialAvailable = computed(() => this.quantity() === 1 && (this.product()?.trialDays ?? 0) > 0);
   private nextAllocationId = 1;
+
+  constructor() {
+    this.nextAllocationId = Math.max(...this.allocations().map(allocation => allocation.id)) + 1;
+  }
 
   ngOnInit(): void {
     this.serviceStatus.set(ServiceStatus.Loading);
@@ -95,7 +91,7 @@ export class OpenCloudPage implements OnInit {
     if (allocation) this.updateAllocationUnits(id, String(allocation.units + change));
   }
 
-  allocationTitle(allocation: StorageAllocation): string {
+  allocationTitle(allocation: AllocationPlanItem): string {
     if (allocation.kind === 'owner') return 'You';
     return allocation.label;
   }
@@ -108,7 +104,21 @@ export class OpenCloudPage implements OnInit {
       queryParams: {
         productID: product.productID,
         quantity: this.quantity(),
+        allocationPlan: encodeAllocationPlan(this.allocations()),
       },
     }).catch((error: unknown) => this.log.error('Checkout navigation failed', error));
+  }
+
+  private initialAllocations(): AllocationPlanItem[] {
+    const allocationPlan = this.route.snapshot.queryParamMap.get('allocationPlan');
+    const restored = allocationPlan ? decodeAllocationPlan(allocationPlan) : undefined;
+    if (restored) {
+      return restored;
+    }
+
+    const rawQuantity = this.route.snapshot.queryParamMap.get('quantity');
+    const quantity = rawQuantity === null ? 1 : Number(rawQuantity);
+    const units = Number.isInteger(quantity) && quantity >= 1 && quantity <= 999 ? quantity : 1;
+    return [{ id: 0, kind: 'owner', label: 'You', units }];
   }
 }

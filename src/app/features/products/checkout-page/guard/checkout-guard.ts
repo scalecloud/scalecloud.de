@@ -1,14 +1,18 @@
 import { inject } from '@angular/core';
-import { CanActivateFn } from '@angular/router';
+import { CanActivateFn, Router } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 
-export const checkoutGuard: CanActivateFn = async (_route, state) => {
+export const checkoutGuard: CanActivateFn = async (route, state) => {
   const auth = inject(Auth);
+  const router = inject(Router);
+  const step = route.queryParamMap.get('step');
+  const accountStepCompleted = step === 'payment' || step === 'review';
 
-  if (await auth.ensureAuthenticated()) {
+  if (await auth.ensureAuthenticated() && accountStepCompleted) {
     return true;
   }
 
-  auth.login(state.url);
-  return false;
+  return router.createUrlTree(['/checkout/account'], {
+    queryParams: { returnUrl: state.url },
+  });
 };

@@ -1,8 +1,5 @@
 <main class="opencloud-page">
-    <header class="intro">
-        <h1 id="opencloud-title">OpenCloud</h1>
-        <p class="intro-copy sc-text-body">For you, your team, and shared spaces.</p>
-    </header>
+    <app-checkout-stepper currentStep="plan" />
 
     @if (serviceStatus() === ServiceStatus.Loading || serviceStatus() === ServiceStatus.Initializing) {
         <div class="loading-panel" aria-label="Loading OpenCloud product">
@@ -114,10 +111,6 @@
                     <mat-icon aria-hidden="true">swap_horiz</mat-icon>
                     <span>Move available storage between your account, invited people, and shared spaces as your needs evolve.</span>
                 </div>
-                <button class="checkout-button" mat-flat-button type="button" (click)="continueToCheckout()">
-                    Continue to checkout
-                    <mat-icon>arrow_forward</mat-icon>
-                </button>
                 <div class="trial-note sc-text-muted">
                     <mat-icon aria-hidden="true">{{ isTrialAvailable() ? 'event_available' : 'payments' }}</mat-icon>
                     <div class="trial-note-copy">
@@ -135,6 +128,10 @@
                         }
                     </div>
                 </div>
+                <button class="checkout-button" mat-flat-button type="button" (click)="continueToCheckout()">
+                    Continue to checkout
+                    <mat-icon>arrow_forward</mat-icon>
+                </button>
             </aside>
 
         </section>

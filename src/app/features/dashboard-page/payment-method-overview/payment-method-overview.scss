@@ -1,10 +1,28 @@
+:host {
+    display: block;
+    min-width: 0;
+}
+
 mat-icon {
     margin-right: 1rem;
-    display: flex;
 }
 
 img {
     height: 1.5rem;
     margin-right: 1rem;
     vertical-align: middle;
+}
+
+mat-divider {
+    margin-inline: 1rem;
+}
+
+.checkout-actions {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.checkout-actions button {
+    flex: 0 0 13rem;
+    white-space: nowrap;
 }

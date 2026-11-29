@@ -1,0 +1,9 @@
+:host {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+mat-stepper {
+  background-color: transparent;
+  --mat-stepper-container-color: transparent;
+}

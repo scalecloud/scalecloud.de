@@ -22,6 +22,11 @@ html .mat-mdc-card.sc-card--full-width {
   width: 100%;
 }
 
+.purchase-stepper .mat-horizontal-content-container,
+.purchase-stepper .mat-vertical-content-container {
+  display: none;
+}
+
 .sc-card:not(.mat-mdc-card) {
   padding: 1rem;
 }

@@ -1,13 +1,17 @@
-.flex-container {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+.checkout-flow {
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem 3rem;
 }
 
-.flex-item {
-    padding: 1rem;
+.checkout-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
 }
 
-.disclaimer {
-    margin: 1rem;
+.payment-step {
+  max-width: 34rem;
+  margin-inline: auto;
 }

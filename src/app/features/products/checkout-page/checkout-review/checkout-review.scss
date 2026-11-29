@@ -1,0 +1,42 @@
+:host {
+  display: block;
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
+.review-heading { margin-bottom: 1.25rem; }
+.review-heading h1 { margin: 0; }
+.review-heading p { margin: 0.5rem 0 0; }
+
+.review-row,
+.review-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 0.0625rem solid var(--sc-border);
+}
+
+.review-row > *,
+.review-total > * {
+  color: var(--sc-text-body);
+  font-size: 1rem;
+}
+
+.trial-note,
+.payment-note {
+  margin: 0;
+  padding: 0.75rem 0;
+}
+
+.review-price {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.place-order { width: 100%; }
+.payment-note, .disclaimer { color: var(--sc-text-muted); font-size: 0.8rem; }
+.disclaimer { margin: 0.75rem 0 0; }

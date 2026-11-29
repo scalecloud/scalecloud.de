@@ -78,6 +78,10 @@ describe('OpenCloudPage', () => {
     expect(component.isTrialAvailable()).toBe(true);
     expect((fixture.nativeElement as HTMLElement).querySelector('.trial-note-copy strong')?.textContent).toContain('Free trial included');
     expect((fixture.nativeElement as HTMLElement).querySelector('.trial-note')?.textContent).toContain('30-day trial');
+    const summary = (fixture.nativeElement as HTMLElement).querySelector('.order-summary')!;
+    const summaryChildren = Array.from(summary.children);
+    expect(summaryChildren.indexOf(summary.querySelector('.trial-note')!))
+      .toBeLessThan(summaryChildren.indexOf(summary.querySelector('.checkout-button')!));
 
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.add-allocation-actions button:first-child')?.click();
     await fixture.whenStable();
@@ -147,7 +151,7 @@ describe('OpenCloudPage', () => {
     await fixture.whenStable();
 
     expect(router.navigate).toHaveBeenCalledWith(['/checkout'], {
-      queryParams: { productID: 'opencloud', quantity: 2 },
+      queryParams: { productID: 'opencloud', quantity: 2, allocationPlan: 'o1,u1' },
     });
   });
 

@@ -1,0 +1,39 @@
+:host {
+  display: block;
+}
+
+.checkout-account-page {
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.account-content {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+mat-card-actions {
+  gap: 0.5rem;
+}
+
+.account-action {
+  white-space: nowrap;
+}
+
+.account-action:not(.continue-payment-action) {
+  width: 12rem;
+  min-width: 12rem;
+}
+
+.continue-payment-action {
+  flex: 1 1 100%;
+  width: 100%;
+}
+
+@media (max-width: 28rem) {
+  .account-action {
+    max-width: 100%;
+    min-width: 0;
+  }
+}

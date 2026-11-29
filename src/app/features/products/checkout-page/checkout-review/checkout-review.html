@@ -1,0 +1,55 @@
+<header class="review-heading">
+  <h1>Review your order</h1>
+  <p>Confirm your subscription and payment method before placing your order.</p>
+</header>
+
+@if (serviceStatus() === ServiceStatus.Loading) {
+  <mat-progress-bar mode="query" aria-label="Loading order details" />
+} @else if (serviceStatus() === ServiceStatus.Error) {
+  <app-loading-failed />
+} @else {
+  <mat-card class="sc-card sc-card--full-width">
+    <mat-card-header>
+      <mat-card-title>{{ product()?.name }}</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="review-row">
+        <span>Storage</span>
+        <strong>{{ storageAmount() }}{{ product()?.storageUnit }}</strong>
+      </div>
+
+      <p class="trial-note">
+        @if (isTrialIncluded()) {
+          {{ trialDays() }}-day free trial included.
+        } @else {
+          No free trial is included.
+        }
+      </p>
+
+      <div class="review-row">
+        <span>Payment method</span>
+        <strong>{{ paymentMethodSummary() }}</strong>
+      </div>
+      @if (!hasPaymentMethod()) {
+        <p class="payment-note">Return to Payment to add a valid payment method.</p>
+      }
+
+      <div class="review-total">
+        <strong>Monthly total</strong>
+        <div class="review-price">
+          <strong>{{ monthlyTotal() | currency: product()?.currency : 'symbol' : '1.0-0' }}</strong>
+          <span>/ month</span>
+        </div>
+      </div>
+    </mat-card-content>
+    <mat-card-actions>
+      <button class="place-order" mat-flat-button color="primary" [disabled]="!hasPaymentMethod()" (click)="submitOrder()">
+        Place order
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+    </mat-card-actions>
+  </mat-card>
+  <p class="disclaimer">
+    *Each account is eligible for one trial per product category. Trial availability may be limited.
+  </p>
+}

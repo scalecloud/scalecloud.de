@@ -22,6 +22,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/products/synology-page/synology-page').then(m => m.SynologyPage)
       },
       {
+        path: 'checkout/account',
+        loadComponent: () => import('./features/products/checkout-page/checkout-account-page/checkout-account-page').then(m => m.CheckoutAccountPage)
+      },
+      {
         path: 'checkout',
         canActivate: [checkoutGuard],
         loadComponent: () => import('./features/products/checkout-page/checkout-page').then(m => m.CheckoutPage)

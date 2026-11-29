@@ -13,5 +13,4 @@ export class CheckoutProductClient {
   getCheckoutProduct(checkoutProductRequest: CheckoutProductRequest): Observable<CheckoutProductReply> {
     return this.http.post<CheckoutProductReply>(this.url, checkoutProductRequest);
   }
-
 }

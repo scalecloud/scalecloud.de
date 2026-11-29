@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, inject, signal, computed, input, output } from '@angular/core';
 import { PaymentMethodOverviewReply } from './payment-method-overview-model';
 import { PaymentMethodOverviewClient } from './payment-method-overview-client';
 import { ServiceStatus } from 'src/app/shared/client-status';
@@ -42,6 +42,8 @@ export class PaymentMethodOverview implements OnInit {
   readonly ServiceStatus = ServiceStatus;
   readonly reply = signal<PaymentMethodOverviewReply | null>(null);
   readonly serviceStatus = signal<ServiceStatus>(ServiceStatus.Initializing);
+  readonly checkoutMode = input(false);
+  readonly continueToReview = output<void>();
 
   readonly hasPaymentMethod = computed(() => this.reply()?.has_valid_payment_method ?? false);
   readonly isCreditCard = computed(() => this.reply()?.type === 'card');

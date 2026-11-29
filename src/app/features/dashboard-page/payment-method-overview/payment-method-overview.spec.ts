@@ -192,4 +192,42 @@ describe('PaymentOverviewComponent', () => {
     component.openUrlChangePaymentMethod();
     expect(returnUrlMock.openUrlAddReturnUrl).toHaveBeenCalledWith('/dashboard/change-payment');
   });
+
+  it('shows the payment method card and change action outside checkout mode', async () => {
+    const { fixture } = await createComponent();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('mat-card')).not.toBeNull();
+    expect(element.querySelector('mat-card-actions button')?.textContent).toContain('Change payment method');
+    expect(element.textContent).toContain('**** **** **** 4242');
+  });
+
+  it('offers a checkout continuation in checkout mode', async () => {
+    const { fixture, component } = await createComponent();
+    const continueToReview = vi.fn();
+    component.continueToReview.subscribe(continueToReview);
+    fixture.componentRef.setInput('checkoutMode', true);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('mat-card-actions button:last-child');
+    expect((fixture.nativeElement as HTMLElement).querySelector('mat-card')?.classList)
+      .toContain('sc-card--full-width');
+    expect(button?.classList).toContain('continue-to-review');
+    expect(button?.textContent).toContain('Continue to review');
+    button?.click();
+    expect(continueToReview).toHaveBeenCalled();
+  });
+
+  it('lets the customer add a payment method before checkout can continue', async () => {
+    const { fixture } = await createComponent({ reply: { ...mockReply, has_valid_payment_method: false } });
+    fixture.componentRef.setInput('checkoutMode', true);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Add a payment method to continue');
+    expect((fixture.nativeElement as HTMLElement).querySelector('mat-card-actions button')?.textContent).toContain('Add payment method');
+  });
 });

@@ -1,8 +1,8 @@
-<mat-card class="sc-card">
+<mat-card class="sc-card" [class.sc-card--full-width]="checkoutMode()">
   @if (serviceStatus() === ServiceStatus.Loading) {
     <mat-progress-bar mode="query" />
     <mat-card-header>
-    <mat-card-title>Payment Method</mat-card-title>
+      <mat-card-title>Payment method</mat-card-title>
     </mat-card-header>
     <mat-divider />
     <mat-card-content>
@@ -19,7 +19,7 @@
 
   @if (serviceStatus() === ServiceStatus.Success) {
     <mat-card-header>
-    <mat-card-title>Payment Method</mat-card-title>
+      <mat-card-title>Payment method</mat-card-title>
     </mat-card-header>
     <mat-divider />
     <mat-card-content>
@@ -69,12 +69,35 @@
             }
           </mat-list-item>
         </mat-list>
+      } @else if (checkoutMode()) {
+        <p>Add a payment method to continue.</p>
       }
     </mat-card-content>
-    <mat-card-actions>
-      <button (click)="openUrlChangePaymentMethod()" mat-stroked-button color="primary">
-        {{ hasPaymentMethod() ? 'Change payment method' : 'Add payment method' }}
-      </button>
+    <mat-card-actions [class.checkout-actions]="checkoutMode()">
+      @if (checkoutMode()) {
+        @if (hasPaymentMethod()) {
+          <button (click)="openUrlChangePaymentMethod()" mat-stroked-button color="primary">
+            Change payment method
+          </button>
+          <button
+            type="button"
+            class="continue-to-review"
+            (click)="continueToReview.emit()"
+            mat-flat-button
+            color="primary">
+            Continue to review
+            <mat-icon>arrow_forward</mat-icon>
+          </button>
+        } @else {
+          <button (click)="openUrlChangePaymentMethod()" mat-stroked-button color="primary">
+            Add payment method
+          </button>
+        }
+      } @else {
+        <button (click)="openUrlChangePaymentMethod()" mat-stroked-button color="primary">
+          {{ hasPaymentMethod() ? 'Change payment method' : 'Add payment method' }}
+        </button>
+      }
     </mat-card-actions>
   }
 </mat-card>
