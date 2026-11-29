@@ -57,6 +57,7 @@ describe('Breadcrumbs', () => {
       '/dashboard',
       '/dashboard/subscription/sub-1',
     ]);
+    expect(breadcrumb.querySelector('.breadcrumb-separator')?.textContent?.trim()).toBe('chevron_right');
     expect(breadcrumb.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('Add seat');
   });
 

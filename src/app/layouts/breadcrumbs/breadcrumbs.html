@@ -1,8 +1,11 @@
 @if (items().length) {
   <nav class="breadcrumbs" aria-label="Breadcrumb">
     <ol>
-      @for (item of items(); track item.url) {
+      @for (item of items(); track item.url; let first = $first) {
         <li>
+          @if (!first) {
+            <mat-icon class="breadcrumb-separator" aria-hidden="true">chevron_right</mat-icon>
+          }
           @if (item.subscriptionID && subscriptions().length > 1) {
             <button mat-button type="button" class="breadcrumb-switch" [matMenuTriggerFor]="subscriptionMenu"
               aria-label="Switch subscription" [attr.aria-current]="item.current ? 'page' : null">
