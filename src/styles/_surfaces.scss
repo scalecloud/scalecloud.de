@@ -1,7 +1,6 @@
 @mixin sc-card-surface {
   position: relative;
   overflow: hidden;
-  padding: var(--sc-card-padding);
   background: var(--mat-sys-surface-container);
   border: 0.0625rem solid var(--sc-border);
   border-radius: var(--sc-radius-card);
@@ -13,8 +12,18 @@ html .mat-mdc-card {
   @include sc-card-surface;
 }
 
-.sc-card--compact {
-  padding: clamp(1.125rem, 2.6vw, 1.25rem) clamp(1.25rem, 3.125vw, 1.5rem);
+html .mat-mdc-card {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+html .mat-mdc-card.sc-card--full-width {
+  width: 100%;
+}
+
+.sc-card:not(.mat-mdc-card) {
+  padding: 1rem;
 }
 
 .sc-card .mat-mdc-card-title.sc-card-title-with-icon {
@@ -27,22 +36,6 @@ html .mat-mdc-card {
   font-size: 1rem;
 }
 
-.sc-card .mat-mdc-card-content {
-  padding: 0;
-}
-
-.sc-card .mat-mdc-card-header {
-  padding: 0 0 1rem;
-}
-
-.sc-card .mat-mdc-card-actions {
-  padding: 1rem 0 0;
-}
-
-html .mat-mdc-card .mat-mdc-card-actions > :only-child {
-  width: 100%;
-}
-
 .sc-card--status {
   max-width: 40rem;
   margin-inline: 1rem;
@@ -53,7 +46,6 @@ html .mat-mdc-card .mat-mdc-card-actions > :only-child {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 0.5rem;
 }
 
 .sc-card--status .mat-mdc-card-actions {

@@ -1,3 +1,10 @@
+:host {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+}
+
 .actions {
     padding-bottom: 1rem;
 }
@@ -33,4 +40,8 @@
 
 .termination-date {
     color: red;
+}
+
+mat-divider {
+    margin: 1rem;
 }

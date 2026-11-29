@@ -29,29 +29,31 @@
 
   <div class="space-grid">
     @for (space of visibleSpaces(); track space.id) {
-      <mat-card class="space-card sc-card sc-card--compact">
-        <app-opencloud-allocation-header>
-          <div allocation-identity class="space-identity">
-            <div class="space-emblem" aria-hidden="true"><mat-icon>grid_view</mat-icon></div>
-            <div class="space-info">
-              <strong>{{ space.name }}</strong>
+      <mat-card class="space-card sc-card sc-card--full-width">
+        <mat-card-content>
+          <app-opencloud-allocation-header>
+            <div allocation-identity class="space-identity">
+              <div class="space-emblem" aria-hidden="true"><mat-icon>grid_view</mat-icon></div>
+              <div class="space-info">
+                <strong>{{ space.name }}</strong>
+              </div>
+              <button mat-icon-button class="delete-space" type="button"
+                [attr.aria-label]="'Delete space ' + space.name" [disabled]="busy()"
+                (click)="deleteSpace.emit({ spaceID: space.id })">
+                <mat-icon aria-hidden="true">delete</mat-icon>
+              </button>
             </div>
-            <button mat-icon-button class="delete-space" type="button"
-              [attr.aria-label]="'Delete space ' + space.name" [disabled]="busy()"
-              (click)="deleteSpace.emit({ spaceID: space.id })">
-              <mat-icon aria-hidden="true">delete</mat-icon>
-            </button>
-          </div>
-          <app-opencloud-storage-usage allocation-usage [label]="space.name"
-            [storageQuantity]="space.storageQuantity" [usedQuantity]="space.usedQuantity ?? 0"
-            [storageAmount]="storageAmount()" [storageUnit]="storageUnit()"
-            [availableQuantity]="availableQuantity()" [busy]="busy()" [dailyUsage]="space.dailyUsage ?? []"
-            (quantityChange)="adjustSpace(space, $event)"
-            (assignFirstUnit)="quantityChange.emit({ spaceID: space.id, storageQuantity: 1 })" />
-          <app-opencloud-space-members allocation-details [space]="space"
-            [busy]="busy()" (addMember)="addMember.emit($event)"
-            (removeMember)="removeMember.emit($event)" />
-        </app-opencloud-allocation-header>
+            <app-opencloud-storage-usage allocation-usage [label]="space.name"
+              [storageQuantity]="space.storageQuantity" [usedQuantity]="space.usedQuantity ?? 0"
+              [storageAmount]="storageAmount()" [storageUnit]="storageUnit()"
+              [availableQuantity]="availableQuantity()" [busy]="busy()" [dailyUsage]="space.dailyUsage ?? []"
+              (quantityChange)="adjustSpace(space, $event)"
+              (assignFirstUnit)="quantityChange.emit({ spaceID: space.id, storageQuantity: 1 })" />
+            <app-opencloud-space-members allocation-details [space]="space"
+              [busy]="busy()" (addMember)="addMember.emit($event)"
+              (removeMember)="removeMember.emit($event)" />
+          </app-opencloud-allocation-header>
+        </mat-card-content>
       </mat-card>
     } @empty {
       <div class="empty-state">

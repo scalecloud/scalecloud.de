@@ -6,7 +6,7 @@ import { MatInput } from '@angular/material/input';
 import { MatChipListbox, MatChipOption } from '@angular/material/chips';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
-import { MatCard, MatCardHeader, MatCardTitle } from '@angular/material/card';
+import { MatCard, MatCardContent, MatCardHeader, MatCardTitle } from '@angular/material/card';
 import { Role, RoleDescriptions } from 'src/app/core/permission-store/roles';
 import { AvatarColors, avatarColorsForUid } from 'src/app/shared/avatar-colors';
 import { OpenCloudInviteUserRequest, OpenCloudPersonAllocation } from '../opencloud-management-model';
@@ -18,7 +18,7 @@ import { OpenCloudStorageUsage } from '../opencloud-storage-usage/opencloud-stor
   templateUrl: './opencloud-users.html',
   styleUrl: './opencloud-users.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIcon, MatButton, MatIconButton, MatPaginator, MatChipListbox, MatChipOption, MatTooltip, MatFormField, MatLabel, MatSuffix, MatInput, MatCard, MatCardHeader, MatCardTitle, OpenCloudAllocationHeader, OpenCloudStorageUsage],
+  imports: [MatIcon, MatButton, MatIconButton, MatPaginator, MatChipListbox, MatChipOption, MatTooltip, MatFormField, MatLabel, MatSuffix, MatInput, MatCard, MatCardContent, MatCardHeader, MatCardTitle, OpenCloudAllocationHeader, OpenCloudStorageUsage],
 })
 export class OpenCloudUsers {
   readonly users = input.required<OpenCloudPersonAllocation[]>();

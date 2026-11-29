@@ -1,71 +1,72 @@
-<mat-card class="hero-card sc-card sc-card--compact" role="region" aria-labelledby="pool-title">
-  <div class="allocation-overview">
-    <h2 id="pool-title">Storage allocation</h2>
-    <div class="allocated-total">
-      <span class="sc-text-lead">{{ allocatedStorage() | number:'1.0-2' }} {{ overview().storageUnit }} allocated of {{ totalStorage() | number:'1.0-2' }} {{ overview().storageUnit }} total</span>
-      <button mat-flat-button type="button" (click)="manageTotal.emit()">
-        <mat-icon aria-hidden="true">open_in_new</mat-icon> Change total storage
-      </button>
+<mat-card class="hero-card sc-card sc-card--full-width" role="region" aria-labelledby="pool-title">
+  <mat-card-content class="hero-card-content">
+    <div class="allocation-overview">
+      <h2 id="pool-title">Storage allocation</h2>
+      <div class="allocated-total">
+        <span class="sc-text-lead">{{ allocatedStorage() | number:'1.0-2' }} {{ overview().storageUnit }} allocated of {{ totalStorage() | number:'1.0-2' }} {{ overview().storageUnit }} total</span>
+        <button mat-flat-button type="button" (click)="manageTotal.emit()">
+          <mat-icon aria-hidden="true">open_in_new</mat-icon> Change total storage
+        </button>
+      </div>
+
+      <div class="capacity-segments" aria-hidden="true">
+        <span class="segment users-segment" [style.width.%]="segmentPercent(usersQuantity())"></span>
+        <span class="segment spaces-segment" [style.width.%]="segmentPercent(spacesQuantity())"></span>
+        <span class="segment free-segment" [style.width.%]="segmentPercent(availableQuantity())"></span>
+      </div>
+
+      <div class="allocation-tiles">
+        <div class="allocation-tile users-allocation">
+          <span class="sc-section-title">Users</span>
+          <strong>{{ usersStorage() | number:'1.0-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
+        </div>
+        <div class="allocation-tile spaces-allocation">
+          <span class="sc-section-title">Spaces</span>
+          <strong>{{ spacesStorage() | number:'1.0-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
+        </div>
+        <div class="allocation-tile">
+          <span class="sc-section-title">Unallocated</span>
+          <strong>{{ availableStorage() | number:'1.0-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
+        </div>
+      </div>
     </div>
 
-    <div class="capacity-segments" aria-hidden="true">
-      <span class="segment users-segment" [style.width.%]="segmentPercent(usersQuantity())"></span>
-      <span class="segment spaces-segment" [style.width.%]="segmentPercent(spacesQuantity())"></span>
-      <span class="segment free-segment" [style.width.%]="segmentPercent(availableQuantity())"></span>
-    </div>
-
-    <div class="allocation-tiles">
-      <div class="allocation-tile users-allocation">
-        <span class="sc-section-title">Users</span>
-        <strong>{{ usersStorage() | number:'1.0-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
-      </div>
-      <div class="allocation-tile spaces-allocation">
-        <span class="sc-section-title">Spaces</span>
-        <strong>{{ spacesStorage() | number:'1.0-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
-      </div>
-      <div class="allocation-tile">
-        <span class="sc-section-title">Unallocated</span>
-        <strong>{{ availableStorage() | number:'1.0-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
-      </div>
-    </div>
-
-  </div>
-
-  <div class="usage-overview">
-    @if (usageSeries().length > 0) {
-      <div class="usage-total">{{ currentUsage() * overview().storageAmount | number:'1.0-2' }}<small class="sc-text-muted">{{ overview().storageUnit }}</small></div>
-      @if (usageSeries().length > 1) {
-        <span class="sc-text-muted">
-          {{ usageDelta() >= 0 ? '+' : '' }}{{ usageDelta() * overview().storageAmount | number:'1.0-2' }} {{ overview().storageUnit }}
-        </span>
+    <div class="usage-overview">
+      @if (usageSeries().length > 0) {
+        <div class="usage-total">{{ currentUsage() * overview().storageAmount | number:'1.0-2' }}<small class="sc-text-muted">{{ overview().storageUnit }}</small></div>
+        @if (usageSeries().length > 1) {
+          <span class="sc-text-muted">
+            {{ usageDelta() >= 0 ? '+' : '' }}{{ usageDelta() * overview().storageAmount | number:'1.0-2' }} {{ overview().storageUnit }}
+          </span>
+        }
+        <div class="usage-chart">
+          <svg viewBox="0 0 400 130" preserveAspectRatio="none" role="img"
+            aria-label="Storage used in the last 30 days">
+            <defs>
+              <linearGradient id="usage-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#22D3EE" stop-opacity=".42" />
+                <stop offset="1" stop-color="#8B5CF6" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="usage-line" x1="0" x2="1">
+                <stop offset="0" stop-color="#A78BFA" />
+                <stop offset="1" stop-color="#67E8F9" />
+              </linearGradient>
+            </defs>
+            <path [attr.d]="usageChart().area" fill="url(#usage-fill)" />
+            <path [attr.d]="usageChart().line" fill="none" stroke="url(#usage-line)" stroke-width="3"
+              stroke-linecap="round" vector-effect="non-scaling-stroke" />
+            @if (usageSeries().length > 1) {
+              <circle [attr.cx]="usageChart().lastX" [attr.cy]="usageChart().lastY" r="5"
+                fill="#04070D" stroke="#67E8F9" stroke-width="3" />
+            }
+          </svg>
+        </div>
+      } @else {
+        <div class="usage-empty">
+          <mat-icon aria-hidden="true">monitoring</mat-icon>
+          <span class="sc-text-body">No daily usage history yet</span>
+        </div>
       }
-      <div class="usage-chart">
-        <svg viewBox="0 0 400 130" preserveAspectRatio="none" role="img"
-          aria-label="Storage used in the last 30 days">
-          <defs>
-            <linearGradient id="usage-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#22D3EE" stop-opacity=".42" />
-              <stop offset="1" stop-color="#8B5CF6" stop-opacity="0" />
-            </linearGradient>
-            <linearGradient id="usage-line" x1="0" x2="1">
-              <stop offset="0" stop-color="#A78BFA" />
-              <stop offset="1" stop-color="#67E8F9" />
-            </linearGradient>
-          </defs>
-          <path [attr.d]="usageChart().area" fill="url(#usage-fill)" />
-          <path [attr.d]="usageChart().line" fill="none" stroke="url(#usage-line)" stroke-width="3"
-            stroke-linecap="round" vector-effect="non-scaling-stroke" />
-          @if (usageSeries().length > 1) {
-            <circle [attr.cx]="usageChart().lastX" [attr.cy]="usageChart().lastY" r="5"
-              fill="#04070D" stroke="#67E8F9" stroke-width="3" />
-          }
-        </svg>
-      </div>
-    } @else {
-      <div class="usage-empty">
-        <mat-icon aria-hidden="true">monitoring</mat-icon>
-        <span class="sc-text-body">No daily usage history yet</span>
-      </div>
-    }
-  </div>
+    </div>
+  </mat-card-content>
 </mat-card>

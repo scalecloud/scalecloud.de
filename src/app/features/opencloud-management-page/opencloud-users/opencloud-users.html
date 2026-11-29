@@ -1,92 +1,96 @@
 <section class="users-panel" aria-label="Users">
   @if (showInviteForm()) {
-    <mat-card class="invite-card sc-card sc-card--compact">
+    <mat-card class="invite-card sc-card">
       <mat-card-header>
         <mat-card-title>Invite a user</mat-card-title>
       </mat-card-header>
-      <form class="invite-form" (submit)="submitInvite($event)">
-        <div class="invite-controls">
-          <mat-form-field appearance="outline" class="email-field" subscriptSizing="dynamic">
-            <mat-label>Email address</mat-label>
-            <input matInput id="invite-email" type="email" autocomplete="email" required
-              [value]="email()" [disabled]="busy()"
-              (input)="email.set($any($event.target).value)">
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="quantity-field" subscriptSizing="dynamic">
-            <mat-label>Storage</mat-label>
-            <input matInput aria-label="Storage for invited person" type="number" min="0" step="1"
-              [max]="availableQuantity()" [value]="inviteQuantity()"
-              [disabled]="busy()"
-              (change)="setInviteQuantity($any($event.target).value)">
-            <span matSuffix>{{ storageAmount() }} {{ storageUnit() }}</span>
-          </mat-form-field>
-          <button mat-flat-button type="submit" [disabled]="busy() || !canInvite()">
-            <mat-icon aria-hidden="true">send</mat-icon> Invite
-          </button>
-        </div>
-        <mat-chip-listbox multiple aria-label="Roles for invited person" class="role-chip-list">
-          @for (role of editableRoles; track role) {
-            <mat-chip-option [selected]="inviteRoles().includes(role)"
-              [disabled]="busy()" [matTooltip]="roleDescriptions[role]"
-              (selectionChange)="setInviteRoleSelected(role, $event.selected)">
-              {{ roleLabel(role) }}
-            </mat-chip-option>
-          }
-        </mat-chip-listbox>
-        <p class="form-hint">Storage-only users need at least one unit. Admins and Billing can have no storage.</p>
-      </form>
+      <mat-card-content>
+        <form class="invite-form" (submit)="submitInvite($event)">
+          <div class="invite-controls">
+            <mat-form-field appearance="outline" class="email-field" subscriptSizing="dynamic">
+              <mat-label>Email address</mat-label>
+              <input matInput id="invite-email" type="email" autocomplete="email" required
+                [value]="email()" [disabled]="busy()"
+                (input)="email.set($any($event.target).value)">
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="quantity-field" subscriptSizing="dynamic">
+              <mat-label>Storage</mat-label>
+              <input matInput aria-label="Storage for invited person" type="number" min="0" step="1"
+                [max]="availableQuantity()" [value]="inviteQuantity()"
+                [disabled]="busy()"
+                (change)="setInviteQuantity($any($event.target).value)">
+              <span matSuffix>{{ storageAmount() }} {{ storageUnit() }}</span>
+            </mat-form-field>
+            <button mat-flat-button type="submit" [disabled]="busy() || !canInvite()">
+              <mat-icon aria-hidden="true">send</mat-icon> Invite
+            </button>
+          </div>
+          <mat-chip-listbox multiple aria-label="Roles for invited person" class="role-chip-list">
+            @for (role of editableRoles; track role) {
+              <mat-chip-option [selected]="inviteRoles().includes(role)"
+                [disabled]="busy()" [matTooltip]="roleDescriptions[role]"
+                (selectionChange)="setInviteRoleSelected(role, $event.selected)">
+                {{ roleLabel(role) }}
+              </mat-chip-option>
+            }
+          </mat-chip-listbox>
+          <p class="form-hint">Storage-only users need at least one unit. Admins and Billing can have no storage.</p>
+        </form>
+      </mat-card-content>
     </mat-card>
   }
 
   <div class="users-list">
     @for (user of visibleUsers(); track user.uid) {
-      <mat-card class="person-row sc-card sc-card--compact">
-        <app-opencloud-allocation-header>
-          <div allocation-identity class="person-identity">
-            <div class="person-avatar" aria-hidden="true" [style.color]="avatarColors(user.uid).foreground"
-              [style.background-color]="avatarColors(user.uid).background"
-              [style.border-color]="avatarColors(user.uid).border">{{ initial(user.email) }}</div>
-            <div class="person-info">
-              <strong>{{ user.email }}</strong>
-            </div>
-            @if (!user.isOwner) {
-              <button mat-icon-button class="remove-user" type="button"
-                [attr.aria-label]="'Remove ' + user.email + ' from subscription'"
-                [disabled]="busy()" (click)="removeUser.emit({ uid: user.uid })">
-                <mat-icon aria-hidden="true">person_remove</mat-icon>
-              </button>
-            }
-          </div>
-          <app-opencloud-storage-usage allocation-usage [label]="user.email"
-            [storageQuantity]="user.storageQuantity" [minimumQuantity]="0" [usedQuantity]="user.usedQuantity ?? 0"
-            [storageAmount]="storageAmount()" [storageUnit]="storageUnit()"
-            [availableQuantity]="availableQuantity()" [busy]="busy()" [dailyUsage]="user.dailyUsage ?? []"
-            (quantityChange)="adjustUser(user, $event)" (assignFirstUnit)="assignFirstUnit(user)" />
-          <div allocation-details>
-            <div class="role-list">
-              <mat-chip-listbox multiple class="role-chip-list" [attr.aria-label]="'Roles for ' + user.email">
-                @for (role of roleOptions(user); track role) {
-                  <mat-chip-option [selected]="selectedRoles(user).includes(role)"
-                    [disabled]="roleOptionDisabled(user)" [matTooltip]="roleDescription(role)"
-                    (selectionChange)="setRoleSelected(user, role, $event.selected)">
-                    {{ roleLabel(role) }}
-                  </mat-chip-option>
-                }
-              </mat-chip-listbox>
-              @if (!user.isOwner && rolesChanged(user)) {
-                <div class="role-actions">
-                  <button mat-button type="button" [disabled]="busy()"
-                    (click)="saveRoles(user)">
-                    <mat-icon aria-hidden="true">save</mat-icon> Save roles
-                  </button>
-                  <button mat-button type="button" [disabled]="busy()" (click)="cancelRoleChanges(user)">
-                    Cancel
-                  </button>
-                </div>
+      <mat-card class="person-row sc-card sc-card--full-width">
+        <mat-card-content>
+          <app-opencloud-allocation-header>
+            <div allocation-identity class="person-identity">
+              <div class="person-avatar" aria-hidden="true" [style.color]="avatarColors(user.uid).foreground"
+                [style.background-color]="avatarColors(user.uid).background"
+                [style.border-color]="avatarColors(user.uid).border">{{ initial(user.email) }}</div>
+              <div class="person-info">
+                <strong>{{ user.email }}</strong>
+              </div>
+              @if (!user.isOwner) {
+                <button mat-icon-button class="remove-user" type="button"
+                  [attr.aria-label]="'Remove ' + user.email + ' from subscription'"
+                  [disabled]="busy()" (click)="removeUser.emit({ uid: user.uid })">
+                  <mat-icon aria-hidden="true">person_remove</mat-icon>
+                </button>
               }
             </div>
-          </div>
-        </app-opencloud-allocation-header>
+            <app-opencloud-storage-usage allocation-usage [label]="user.email"
+              [storageQuantity]="user.storageQuantity" [minimumQuantity]="0" [usedQuantity]="user.usedQuantity ?? 0"
+              [storageAmount]="storageAmount()" [storageUnit]="storageUnit()"
+              [availableQuantity]="availableQuantity()" [busy]="busy()" [dailyUsage]="user.dailyUsage ?? []"
+              (quantityChange)="adjustUser(user, $event)" (assignFirstUnit)="assignFirstUnit(user)" />
+            <div allocation-details>
+              <div class="role-list">
+                <mat-chip-listbox multiple class="role-chip-list" [attr.aria-label]="'Roles for ' + user.email">
+                  @for (role of roleOptions(user); track role) {
+                    <mat-chip-option [selected]="selectedRoles(user).includes(role)"
+                      [disabled]="roleOptionDisabled(user)" [matTooltip]="roleDescription(role)"
+                      (selectionChange)="setRoleSelected(user, role, $event.selected)">
+                      {{ roleLabel(role) }}
+                    </mat-chip-option>
+                  }
+                </mat-chip-listbox>
+                @if (!user.isOwner && rolesChanged(user)) {
+                  <div class="role-actions">
+                    <button mat-button type="button" [disabled]="busy()"
+                      (click)="saveRoles(user)">
+                      <mat-icon aria-hidden="true">save</mat-icon> Save roles
+                    </button>
+                    <button mat-button type="button" [disabled]="busy()" (click)="cancelRoleChanges(user)">
+                      Cancel
+                    </button>
+                  </div>
+                }
+              </div>
+            </div>
+          </app-opencloud-allocation-header>
+        </mat-card-content>
       </mat-card>
     } @empty {
       <div class="empty-state">

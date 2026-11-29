@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { MatButton } from '@angular/material/button';
-import { MatCard } from '@angular/material/card';
+import { MatCard, MatCardContent } from '@angular/material/card';
 import { DecimalPipe } from '@angular/common';
 import { OpenCloudOverviewReply } from '../opencloud-management-model';
 
@@ -10,7 +10,7 @@ import { OpenCloudOverviewReply } from '../opencloud-management-model';
   templateUrl: './opencloud-summary.html',
   styleUrl: './opencloud-summary.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, MatIcon, MatButton, MatCard],
+  imports: [DecimalPipe, MatIcon, MatButton, MatCard, MatCardContent],
 })
 export class OpenCloudSummary {
   readonly overview = input.required<OpenCloudOverviewReply>();
