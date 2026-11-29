@@ -95,7 +95,7 @@
 
             <aside class="order-summary sc-card" aria-label="Order summary" aria-live="polite">
                 <div class="summary-metrics">
-                    <div class="summary-metric">
+                    <div class="summary-metric storage-metric">
                         <span class="metric-label sc-section-title">TOTAL STORAGE</span>
                         <div class="storage-total">
                             <span class="storage-number">{{ totalStorage() }}</span>
@@ -120,15 +120,20 @@
                 </button>
                 <div class="trial-note sc-text-muted">
                     <mat-icon aria-hidden="true">{{ isTrialAvailable() ? 'event_available' : 'payments' }}</mat-icon>
-                    <span>
+                    <div class="trial-note-copy">
                         @if (isTrialAvailable()) {
-                            {{ openCloudProduct.trialDays }}-day trial for one unit. Cancel any time before it ends.
-                        } @else if (openCloudProduct.trialDays > 0) {
-                            Free trial is only available when buying one unit. This plan starts as a paid subscription.
+                            <strong>Free trial included</strong>
+                            <span>{{ openCloudProduct.trialDays }}-day trial for one unit. Cancel any time before it ends.</span>
                         } @else {
-                            No free trial is available. This plan starts as a paid subscription.
+                            <strong>No free trial</strong>
+                            <span>
+                                @if (openCloudProduct.trialDays > 0) {
+                                    A free trial is available only when buying one unit.
+                                }
+                                This selection starts as a paid subscription.
+                            </span>
                         }
-                    </span>
+                    </div>
                 </div>
             </aside>
 

@@ -76,6 +76,7 @@ describe('OpenCloudPage', () => {
     fixture.detectChanges();
 
     expect(component.isTrialAvailable()).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.trial-note-copy strong')?.textContent).toContain('Free trial included');
     expect((fixture.nativeElement as HTMLElement).querySelector('.trial-note')?.textContent).toContain('30-day trial');
 
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.add-allocation-actions button:first-child')?.click();
@@ -83,7 +84,9 @@ describe('OpenCloudPage', () => {
     fixture.detectChanges();
 
     expect(component.isTrialAvailable()).toBe(false);
-    expect((fixture.nativeElement as HTMLElement).querySelector('.trial-note')?.textContent).toContain('only available when buying one unit');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.trial-note-copy strong')?.textContent).toContain('No free trial');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.trial-note')?.textContent).toContain('available only when buying one unit');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.trial-note')?.textContent).toContain('paid subscription');
   });
 
   it('does not offer a trial when the backend returns zero trial days', async () => {
@@ -92,7 +95,8 @@ describe('OpenCloudPage', () => {
     fixture.detectChanges();
 
     expect(component.isTrialAvailable()).toBe(false);
-    expect((fixture.nativeElement as HTMLElement).querySelector('.trial-note')?.textContent).toContain('No free trial is available');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.trial-note-copy strong')?.textContent).toContain('No free trial');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.trial-note')?.textContent).toContain('paid subscription');
   });
 
   it('adds users and spaces to the total purchase quantity', async () => {
