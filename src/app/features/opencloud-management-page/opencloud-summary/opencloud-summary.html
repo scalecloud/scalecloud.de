@@ -10,23 +10,23 @@
     </div>
 
     <div class="capacity-segments" aria-hidden="true">
-      <span class="segment people-segment" [style.width.%]="segmentPercent(peopleQuantity())"></span>
+      <span class="segment users-segment" [style.width.%]="segmentPercent(usersQuantity())"></span>
       <span class="segment spaces-segment" [style.width.%]="segmentPercent(spacesQuantity())"></span>
       <span class="segment free-segment" [style.width.%]="segmentPercent(availableQuantity())"></span>
     </div>
 
     <div class="allocation-tiles">
-      <div class="allocation-tile">
-        <span class="sc-section-title">People</span>
-        <strong>{{ peopleStorage() | number:'1.2-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
+      <div class="allocation-tile users-allocation">
+        <span class="sc-section-title">Users</span>
+        <strong>{{ usersStorage() | number:'1.2-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
       </div>
-      <div class="allocation-tile">
+      <div class="allocation-tile spaces-allocation">
         <span class="sc-section-title">Spaces</span>
         <strong>{{ spacesStorage() | number:'1.2-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
       </div>
       <div class="allocation-tile">
-        <span class="sc-section-title">Free</span>
-        <strong>{{ freeStorage() | number:'1.2-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
+        <span class="sc-section-title">Unallocated</span>
+        <strong>{{ availableStorage() | number:'1.2-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
       </div>
     </div>
 

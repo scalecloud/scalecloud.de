@@ -6,7 +6,7 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatFormField, MatLabel, MatPrefix, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { MatTabLink, MatTabNav, MatTabNavPanel } from '@angular/material/tabs';
+import { MatTab, MatTabContent, MatTabGroup, MatTabLink, MatTabNav, MatTabNavPanel } from '@angular/material/tabs';
 import { LoadingFailed } from '../../shared/loading-failed/loading-failed';
 import { Log } from '../../core/logging/log';
 import { SnackBar } from '../../core/snackbar/snack-bar';
@@ -27,13 +27,42 @@ import { OpenCloudSummary } from './opencloud-summary/opencloud-summary';
 import { OpenCloudUsers } from './opencloud-users/opencloud-users';
 import { OpenCloudSpaces } from './opencloud-spaces/opencloud-spaces';
 import { SubscriptionDetailCard } from '../subscription-detail-page/subscription-detail-card/subscription-detail-card';
+import { PaymentMethodOverview } from '../dashboard-page/payment-method-overview/payment-method-overview';
+import { BillingAddressOverview } from '../subscription-detail-page/billing-address-client/billing-address-overview/billing-address-overview';
+import { Invoices } from '../subscription-detail-page/invoices/invoices';
+import { BillingPortal } from '../subscription-detail-page/customer-portal/billing-portal';
 
 @Component({
   selector: 'app-opencloud-management-page',
   templateUrl: './opencloud-management-page.html',
   styleUrl: './opencloud-management-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIcon, MatProgressBar, MatButton, MatIconButton, MatFormField, MatLabel, MatPrefix, MatSuffix, MatInput, MatTabLink, MatTabNav, MatTabNavPanel, LoadingFailed, OpenCloudSummary, OpenCloudUsers, OpenCloudSpaces, SubscriptionDetailCard],
+  imports: [
+    MatIcon,
+    MatProgressBar,
+    MatButton,
+    MatIconButton,
+    MatFormField,
+    MatLabel,
+    MatPrefix,
+    MatSuffix,
+    MatInput,
+    MatTab,
+    MatTabContent,
+    MatTabGroup,
+    MatTabLink,
+    MatTabNav,
+    MatTabNavPanel,
+    LoadingFailed,
+    OpenCloudSummary,
+    OpenCloudUsers,
+    OpenCloudSpaces,
+    SubscriptionDetailCard,
+    PaymentMethodOverview,
+    BillingAddressOverview,
+    Invoices,
+    BillingPortal,
+  ],
 })
 export class OpenCloudManagementPage implements OnInit {
   private readonly client = inject(OpenCloudManagementClient);
@@ -46,10 +75,10 @@ export class OpenCloudManagementPage implements OnInit {
   readonly serviceStatus = signal(ServiceStatus.Initializing);
   readonly overview = signal<OpenCloudOverviewReply | null>(null);
   readonly busy = signal(false);
-  readonly activeTab = signal<'people' | 'spaces'>('people');
+  readonly activeTab = signal<'users' | 'spaces'>('users');
   readonly showForm = signal(false);
   readonly searchQuery = signal('');
-  readonly people = computed(() => {
+  readonly users = computed(() => {
     const data = this.overview();
     if (!data) return [];
     return [
@@ -127,11 +156,11 @@ export class OpenCloudManagementPage implements OnInit {
   removeUser(request: Omit<OpenCloudRemoveUserRequest, 'subscriptionID'>): void {
     this.mutate(
       () => this.client.removeUser({ ...request, subscriptionID: this.subscriptionID() }),
-      'Person removed from subscription.',
+      'User removed from subscription.',
     );
   }
 
-  updatePersonStorage(request: { uid: string; storageQuantity: number; isOwner: boolean }): void {
+  updateUserAllocation(request: { uid: string; storageQuantity: number; isOwner: boolean }): void {
     if (request.isOwner) {
       this.updateOwnerStorage(request.storageQuantity);
       return;
@@ -171,25 +200,30 @@ export class OpenCloudManagementPage implements OnInit {
   addSpaceMember(request: Omit<OpenCloudAddSpaceMemberRequest, 'subscriptionID'>): void {
     this.mutate(
       () => this.client.addSpaceMember({ ...request, subscriptionID: this.subscriptionID() }),
-      'Person added to space.',
+      'User added to space.',
     );
   }
 
   removeSpaceMember(request: Omit<OpenCloudRemoveSpaceMemberRequest, 'subscriptionID'>): void {
     this.mutate(
       () => this.client.removeSpaceMember({ ...request, subscriptionID: this.subscriptionID() }),
-      'Person removed from space.',
+      'User removed from space.',
     );
   }
 
-  selectTab(tab: 'people' | 'spaces'): void {
+  onTabChange(): void {
+    this.showForm.set(false);
+    this.searchQuery.set('');
+  }
+
+  selectTab(tab: 'users' | 'spaces'): void {
     this.activeTab.set(tab);
     this.showForm.set(false);
     this.searchQuery.set('');
   }
 
-  openForm(): void {
-    if (this.activeTab() === 'spaces' && this.availableQuantity() < 1) return;
+  openForm(tab: 'users' | 'spaces'): void {
+    if (tab === 'spaces' && this.availableQuantity() < 1) return;
     this.showForm.set(true);
   }
 

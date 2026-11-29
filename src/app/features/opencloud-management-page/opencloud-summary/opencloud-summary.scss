@@ -45,8 +45,8 @@ h2 {
   border-radius: 0.5rem;
 }
 
-.people-segment {
-  background: #22d3ee;
+.users-segment {
+  background: #a78bfa;
 }
 
 .spaces-segment {
@@ -78,6 +78,14 @@ h2 {
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.users-allocation .sc-section-title {
+  color: #a78bfa;
+}
+
+.spaces-allocation .sc-section-title {
+  color: #fbbf24;
 }
 
 .usage-total {

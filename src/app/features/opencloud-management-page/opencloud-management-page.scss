@@ -13,28 +13,7 @@
 }
 
 .management-content {
-  display: grid;
-  gap: 1.8rem;
-}
-
-.subscription-overview-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
-  align-items: start;
-  gap: 1.8rem;
-}
-
-.subscription-details,
-.storage-allocation {
-  display: block;
   min-width: 0;
-  width: 100%;
-}
-
-@media (max-width: 70rem) {
-  .subscription-overview-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .is-busy app-opencloud-users,
@@ -43,7 +22,22 @@
   pointer-events: none;
 }
 
-.tabs nav {
+.management-tabs {
+  display: block;
+  min-width: 0;
+}
+
+.tab-content {
+  min-width: 0;
+  padding-top: 1.25rem;
+}
+
+.storage-tab-content {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.resource-tabs nav {
   min-width: 0;
   width: 100%;
 }
@@ -58,6 +52,13 @@
 
 .management-tab-panel {
   min-width: 0;
+}
+
+.billing-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: 1.5rem;
 }
 
 .collection-toolbar {

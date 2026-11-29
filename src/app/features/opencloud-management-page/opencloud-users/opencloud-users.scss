@@ -3,7 +3,7 @@
   min-width: 0;
 }
 
-.people-panel {
+.users-panel {
   min-width: 0;
 }
 
@@ -35,7 +35,7 @@
   margin: 0;
 }
 
-.people-list {
+.users-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 48rem));
   justify-content: center;

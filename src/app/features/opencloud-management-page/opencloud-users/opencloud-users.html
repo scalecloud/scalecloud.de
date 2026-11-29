@@ -1,8 +1,8 @@
-<section class="people-panel" aria-label="People">
+<section class="users-panel" aria-label="Users">
   @if (showInviteForm()) {
     <mat-card class="invite-card sc-card sc-card--compact">
       <mat-card-header>
-        <mat-card-title>Invite a person</mat-card-title>
+        <mat-card-title>Invite a user</mat-card-title>
       </mat-card-header>
       <form class="invite-form" (submit)="submitInvite($event)">
         <div class="invite-controls">
@@ -33,12 +33,12 @@
             </mat-chip-option>
           }
         </mat-chip-listbox>
-        <p class="form-hint">Storage-only people need at least one unit. Admins and Billing can have no storage.</p>
+        <p class="form-hint">Storage-only users need at least one unit. Admins and Billing can have no storage.</p>
       </form>
     </mat-card>
   }
 
-  <div class="people-list">
+  <div class="users-list">
     @for (user of visibleUsers(); track user.uid) {
       <mat-card class="person-row sc-card sc-card--compact">
         <app-opencloud-allocation-header>
@@ -91,12 +91,12 @@
     } @empty {
       <div class="empty-state">
         <mat-icon aria-hidden="true">mail_outline</mat-icon>
-        <p>{{ searchQuery() ? 'No people match your search' : 'No people invited yet' }}</p>
+        <p>{{ searchQuery() ? 'No users match your search' : 'No users invited yet' }}</p>
       </div>
     }
   </div>
   @if (filteredUsers().length > pageSize()) {
-    <mat-paginator aria-label="People pages" [length]="filteredUsers().length" [pageIndex]="pageIndex()"
+    <mat-paginator aria-label="Users pages" [length]="filteredUsers().length" [pageIndex]="pageIndex()"
       [pageSize]="pageSize()" [pageSizeOptions]="[25, 50, 100]" showFirstLastButtons
       (page)="onPageChange($event)" />
   }

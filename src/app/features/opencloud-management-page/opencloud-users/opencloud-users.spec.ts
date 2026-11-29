@@ -29,7 +29,7 @@ describe('OpenCloudUsers', () => {
     expect(invited).toHaveBeenCalledWith({ email: 'new@example.com', storageQuantity: 2, roles: [] });
   });
 
-  it('does not invite a person when no quantity is available', () => {
+  it('does not invite a user when no quantity is available', () => {
     const invited = vi.fn();
     component.invite.subscribe(invited);
     component.email.set('new@example.com');
@@ -108,7 +108,7 @@ describe('OpenCloudUsers', () => {
     expect(component.avatarColors('authentik-user-1')).toEqual(avatarColorsForUid('authentik-user-1'));
   });
 
-  it('renders a 30-day usage graph for a person with history', () => {
+  it('renders a 30-day usage graph for a user with history', () => {
     fixture.componentRef.setInput('users', [{
       uid: 'user-1',
       email: 'user@example.com',
@@ -163,7 +163,7 @@ describe('OpenCloudUsers', () => {
     expect(rolesChanged).toHaveBeenCalledWith({ uid: 'user-1', roles: ['Billing'] });
   });
 
-  it('filters people and paginates the matching results', () => {
+  it('filters users and paginates the matching results', () => {
     fixture.componentRef.setInput('users', Array.from({ length: 30 }, (_, index) => ({
       uid: `user-${index}`,
       email: `person-${index}@example.com`,

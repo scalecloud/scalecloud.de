@@ -18,13 +18,12 @@ export class OpenCloudSummary {
   readonly totalStorage = computed(() => this.overview().totalQuantity * this.overview().storageAmount);
   readonly allocatedStorage = computed(() => this.allocatedQuantity() * this.overview().storageAmount);
   readonly availableStorage = computed(() => this.availableQuantity() * this.overview().storageAmount);
-  readonly peopleQuantity = computed(() =>
+  readonly usersQuantity = computed(() =>
     this.overview().owner.storageQuantity + this.overview().users.reduce((total, user) => total + user.storageQuantity, 0),
   );
-  readonly peopleStorage = computed(() => this.peopleQuantity() * this.overview().storageAmount);
+  readonly usersStorage = computed(() => this.usersQuantity() * this.overview().storageAmount);
   readonly spacesQuantity = computed(() => this.overview().spaces.reduce((total, space) => total + space.storageQuantity, 0));
   readonly spacesStorage = computed(() => this.spacesQuantity() * this.overview().storageAmount);
-  readonly freeStorage = computed(() => this.availableQuantity() * this.overview().storageAmount);
   readonly usageSeries = computed(() => {
     const dailyTotals = new Map<string, number>();
     const resources = [this.overview().owner, ...this.overview().users, ...this.overview().spaces];

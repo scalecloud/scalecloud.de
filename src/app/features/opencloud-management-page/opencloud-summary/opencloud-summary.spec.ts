@@ -40,13 +40,22 @@ describe('OpenCloudSummary', () => {
     expect(component.allocationPercent()).toBe(75);
   });
 
-  it('groups owner and user capacity into the People total', () => {
-    expect(component.peopleQuantity()).toBe(5);
+  it('groups owner and user capacity into the Users total', () => {
+    expect(component.usersQuantity()).toBe(5);
     expect(component.spacesQuantity()).toBe(1);
     expect(component.availableStorage()).toBe(2);
   });
 
-  it('aggregates owner, people, and space usage by day', () => {
+  it('labels allocation totals as Users and Spaces', () => {
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('Users');
+    expect(text).toContain('Spaces');
+    expect(text).toContain('Unallocated');
+    expect(text).not.toContain('People');
+    expect(text).not.toContain('Free');
+  });
+
+  it('aggregates owner, users, and space usage by day', () => {
     expect(component.currentUsage()).toBeCloseTo(2.1);
     expect(component.usageDelta()).toBeCloseTo(0.4);
     expect(component.usageChart().line).toContain('M0.0,');
