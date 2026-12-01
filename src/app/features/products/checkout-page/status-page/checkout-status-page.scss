@@ -1,0 +1,12 @@
+:host {
+  display: block;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+mat-card-content {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}

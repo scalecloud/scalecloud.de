@@ -1,15 +1,32 @@
-<mat-stepper
-  class="purchase-stepper"
-  [linear]="true"
-  [orientation]="orientation()"
-  [selectedIndex]="selectedIndex()"
-  (selectionChange)="onSelectionChange($event.selectedIndex)"
-  aria-label="Purchase progress">
-  @for (step of steps; track step.id) {
-    <mat-step
-      [label]="step.label"
-      [completed]="$index < selectedIndex()"
-      [editable]="$index < selectedIndex()">
-    </mat-step>
-  }
-</mat-stepper>
+<main class="checkout">
+  <mat-stepper
+    [linear]="true"
+    [selectedIndex]="selectedIndex()"
+    (selectionChange)="onSelectionChange($event.selectedIndex)"
+    labelPosition="bottom"
+    aria-label="Purchase progress">
+    @for (step of steps; track step.id; let index = $index) {
+      <mat-step
+        [label]="step.label"
+        [completed]="index < selectedIndex()"
+        [editable]="index < selectedIndex() && !submitting()">
+        @if (currentStep() === step.id) {
+          @switch (step.id) {
+            @case ('plan') {}
+            @case ('account') {
+              <app-checkout-account-page />
+            }
+            @case ('payment') {
+              <div class="payment-step">
+                <app-payment-method-overview [checkoutMode]="true" (continueToReview)="continueToReview()" />
+              </div>
+            }
+            @case ('review') {
+              <app-checkout-review [submitting]="submitting()" (placeOrder)="createCheckoutSubscription($event)" />
+            }
+          }
+        }
+      </mat-step>
+    }
+  </mat-stepper>
+</main>

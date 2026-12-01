@@ -1,73 +1,99 @@
-@if (serviceStatus() === ServiceStatus.Loading) {
-  <mat-progress-bar mode="query" aria-label="Loading order details" />
-} @else if (serviceStatus() === ServiceStatus.Error) {
+@if (!request() || preview.error()) {
   <app-loading-failed />
-} @else {
+} @else if (order(); as order) {
   <mat-card>
     <mat-card-header>
       <mat-card-title>Review your order</mat-card-title>
     </mat-card-header>
-    <mat-divider></mat-divider>
     <mat-card-content>
-      <mat-list aria-label="Order details">
-        <mat-list-item>
-          <span matListItemTitle>{{ product()?.name }}</span>
-          <span matListItemLine>{{ quantity() }} × {{ product()?.storageAmount }} {{ product()?.storageUnit }} each</span>
-          <span matListItemMeta>Total storage: {{ storageAmount() }} {{ product()?.storageUnit }}</span>
-        </mat-list-item>
-      </mat-list>
-
-      <mat-divider></mat-divider>
-      <mat-list aria-label="Charges">
-        <mat-list-item>
-          <span matListItemTitle>{{ trialStatus().title }}</span>
-          <span matListItemLine>{{ trialStatus().message }}</span>
-        </mat-list-item>
-        <mat-list-item>
-          <span matListItemTitle>Due today</span>
-          <span matListItemMeta>
-            @if (amountDueToday() !== null) {
-              {{ amountDueToday() | currency: product()?.currency : 'symbol' }}
-            } @else {
-              Confirm after adding payment method
-            }
-          </span>
-        </mat-list-item>
-        <mat-list-item>
-          <span matListItemTitle>
-          @if (!hasPaymentMethod()) {
-              Monthly price
-          } @else if (isTrialIncluded()) {
-              After {{ trialDays() }}-day trial
-          } @else {
-              Renews monthly
+      <section aria-labelledby="payment-heading">
+        <h3 id="payment-heading">Payment method</h3>
+        <p>
+          @if (paymentMethodLogo(); as logo) {
+            <img class="payment-logo" [src]="logo.src" [alt]="logo.alt" />
           }
-          </span>
-          <span matListItemMeta>{{ monthlyTotal() | currency: product()?.currency : 'symbol' }} / month</span>
-        </mat-list-item>
-      </mat-list>
+          {{ paymentMethodSummary() }}
+        </p>
+        @if (!hasPaymentMethod()) {
+          <p class="notice">Return to Payment to add a valid payment method.</p>
+        }
+      </section>
 
-      <mat-divider></mat-divider>
-      <mat-list aria-label="Payment method">
-        <mat-list-item>
-          <span matListItemTitle>Payment method</span>
-          <span matListItemLine>
-            @if (paymentMethodLogo(); as logo) {
-              <img class="payment-logo" [src]="logo.src" [alt]="logo.alt" />
+      <mat-divider />
+
+      <section aria-labelledby="order-heading">
+        <h3 id="order-heading">{{ order.productName }}</h3>
+        <p class="secondary">
+          {{ order.quantity }} × {{ order.storagePerUnit }} {{ order.storageUnit }} each ·
+          Total storage: {{ totalStorage() }} {{ order.storageUnit }}
+        </p>
+
+        @if (order.trialDays > 0) {
+          <p class="trial">
+            <strong>{{ order.trialDays }}-day free trial included</strong>
+            No charge today. Your first payment is due after the trial.
+          </p>
+        } @else if (order.trialUnavailableReason) {
+          <p class="trial">
+            <strong>No free trial for this order</strong>
+            @if (order.trialUnavailableReason === 'quantity') {
+              A free trial is available only when ordering one unit.
+            } @else {
+              You have already had this subscription before.
             }
-            {{ paymentMethodSummary() }}
-          </span>
-        </mat-list-item>
-      </mat-list>
-      @if (!hasPaymentMethod()) {
-        <p>Return to Payment to add a valid payment method.</p>
-      }
+          </p>
+        }
+
+        <dl>
+          <div class="due">
+            <dt>Due today</dt>
+            <dd>{{ order.dueToday / 100 | currency: order.currency : 'symbol' }}</dd>
+          </div>
+          <div>
+            <dt>
+              @if (order.trialDays > 0) {
+                After {{ order.trialDays }}-day trial
+              } @else {
+                Renews every {{ order.intervalCount > 1 ? order.intervalCount + ' ' : '' }}{{ order.interval
+                }}{{ order.intervalCount > 1 ? 's' : '' }}
+              }
+            </dt>
+            <dd>
+              {{ order.recurringTotal / 100 | currency: order.currency : 'symbol' }} /
+              {{ order.intervalCount > 1 ? order.intervalCount + ' ' : '' }}{{ order.interval
+              }}{{ order.intervalCount > 1 ? 's' : '' }}
+            </dd>
+          </div>
+          @if (order.recurringTax > 0) {
+            <div class="secondary">
+              <dt>Includes VAT per {{ order.interval }}</dt>
+              <dd>{{ order.recurringTax / 100 | currency: order.currency : 'symbol' }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <p class="contract-terms">
+        Renews every {{ order.intervalCount > 1 ? order.intervalCount + ' ' : '' }}{{ order.interval
+        }}{{ order.intervalCount > 1 ? 's' : '' }} until cancelled. You can cancel at any time, effective at the end of
+        the current period.
+      </p>
     </mat-card-content>
     <mat-card-actions>
-      <button mat-flat-button color="primary" [disabled]="!hasPaymentMethod()" (click)="submitOrder()">
-        Place order
-        <mat-icon>arrow_forward</mat-icon>
+      <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="order-button"
+        [disabled]="!canOrder() || submitting()"
+        (click)="submitOrder()">
+        Zahlungspflichtig bestellen
       </button>
     </mat-card-actions>
+    @if (submitting()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Sending order" />
+    }
   </mat-card>
+} @else {
+  <mat-progress-bar mode="query" aria-label="Loading order details" />
 }

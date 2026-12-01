@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { dashboardGuard } from './core/auth/guards/dashboard-guard';
 import { loginGuard } from './core/auth/guards/login-guard';
 import { registerGuard } from './core/auth/guards/register-guard';
-import { checkoutGuard } from './features/products/checkout-page/guard/checkout-guard';
+import { checkoutRoutes } from './features/products/checkout-page/checkout.routes';
 
 export const routes: Routes = [
   {
@@ -10,24 +10,10 @@ export const routes: Routes = [
     loadComponent: () => import('./layouts/default-layout/default-layout').then(m => m.DefaultLayout),
     children: [
       {
-        path: '',
-        loadComponent: () => import('./features/products/checkout-page/checkout-flow/checkout-flow-shell/checkout-flow-shell').then(m => m.CheckoutFlowShell),
-        children: [
-          {
-            path: 'opencloud',
-            loadComponent: () => import('./features/products/opencloud-page/opencloud-page').then(m => m.OpenCloudPage)
-          },
-          {
-            path: 'checkout/account',
-            loadComponent: () => import('./features/products/checkout-page/checkout-account-page/checkout-account-page').then(m => m.CheckoutAccountPage)
-          },
-          {
-            path: 'checkout',
-            canActivate: [checkoutGuard],
-            loadComponent: () => import('./features/products/checkout-page/checkout-payment/checkout-page').then(m => m.CheckoutPage)
-          },
-        ],
+        path: 'opencloud',
+        loadComponent: () => import('./features/products/opencloud-page/opencloud-page').then(m => m.OpenCloudPage)
       },
+      ...checkoutRoutes,
       {
         path: '',
         pathMatch: 'full',
@@ -39,7 +25,7 @@ export const routes: Routes = [
       },
       {
         path: 'checkout/status',
-        loadComponent: () => import('./features/change-payment-status-page/change-payment-status-page').then(m => m.ChangePaymentStatusPage)
+        loadComponent: () => import('./features/products/checkout-page/status-page/checkout-status-page').then(m => m.CheckoutStatusPage)
       },
       {
         path: 'claim-invite',

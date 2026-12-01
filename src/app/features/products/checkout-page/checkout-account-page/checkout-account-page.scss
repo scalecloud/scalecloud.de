@@ -2,13 +2,8 @@
   display: block;
 }
 
-.checkout-account-page {
-  max-width: 48rem;
-  margin-inline: auto;
-  padding: 1.5rem 1rem 3rem;
-}
-
-.account-content {
+:host {
+  display: block;
   max-width: 40rem;
   margin-inline: auto;
 }

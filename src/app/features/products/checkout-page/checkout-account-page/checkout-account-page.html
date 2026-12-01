@@ -1,43 +1,38 @@
-<main class="checkout-account-page">
-  <section class="account-content">
-    @if (!authResolved()) {
-      <mat-progress-bar mode="query" aria-label="Checking account status" />
+@if (!authResolved()) {
+  <mat-progress-bar mode="query" aria-label="Checking account status" />
+} @else {
+  <mat-card class="sc-card">
+    <mat-card-header>
+      <mat-card-title>Account</mat-card-title>
+    </mat-card-header>
+    @if (isAuthenticated()) {
+      <mat-card-content>
+        <p>
+          @if (user()?.email; as email) {
+            Signed in as <strong class="account-email">{{ email }}</strong>.
+          } @else {
+            Signed in.
+          }
+        </p>
+      </mat-card-content>
+      <mat-card-actions>
+        <button
+          class="account-action continue-payment-action"
+          mat-flat-button
+          color="primary"
+          type="button"
+          (click)="continueToPayment()">
+          {{ continueLabel() }}
+        </button>
+      </mat-card-actions>
     } @else {
-      <mat-card class="sc-card">
-        <mat-card-header>
-          <mat-card-title>Account</mat-card-title>
-        </mat-card-header>
-        @if (isAuthenticated()) {
-          <mat-card-content>
-            <p>
-              @if (user()?.email; as email) {
-                Signed in as <strong class="account-email">{{ email }}</strong>.
-              } @else {
-                Signed in.
-              }
-            </p>
-          </mat-card-content>
-          <mat-card-actions>
-            <button
-              class="account-action continue-payment-action"
-              mat-flat-button
-              color="primary"
-              type="button"
-              (click)="continueToPayment()"
-            >
-              {{ continueLabel() }}
-            </button>
-          </mat-card-actions>
-        } @else {
-          <mat-card-content>
-            <p>Sign in or create an account to continue.</p>
-          </mat-card-content>
-          <mat-card-actions>
-            <button class="account-action" mat-stroked-button type="button" (click)="signIn()">Sign in</button>
-            <button class="account-action" mat-stroked-button type="button" (click)="createAccount()">Create account</button>
-          </mat-card-actions>
-        }
-      </mat-card>
+      <mat-card-content>
+        <p>Sign in or create an account to continue.</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <button class="account-action" mat-stroked-button type="button" (click)="signIn()">Sign in</button>
+        <button class="account-action" mat-stroked-button type="button" (click)="createAccount()">Create account</button>
+      </mat-card-actions>
     }
-  </section>
-</main>
+  </mat-card>
+}

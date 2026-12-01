@@ -1,56 +1,61 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
-import { describe, beforeEach, it, expect, vi } from 'vitest';
+import { of, throwError } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Log } from 'src/app/core/logging/log';
 import { LoadingFailed } from 'src/app/shared/loading-failed/loading-failed';
-import { PaymentMethodOverviewClient } from '../../../dashboard-page/payment-method-overview/payment-method-overview-client';
-import { PaymentMethodOverviewReply } from '../../../dashboard-page/payment-method-overview/payment-method-overview-model';
-import { CheckoutProductClient } from './checkout-product-client';
-import { CheckoutProductReply } from './checkout-product-model';
+import { CheckoutPreviewClient } from './checkout-preview-client';
+import { CheckoutPreviewReply } from './checkout-preview-model';
 import { CheckoutReview } from './checkout-review';
 
 @Component({ selector: 'app-loading-failed', template: '<p>Unable to load order details.</p>' })
 class MockLoadingFailed {}
 
-const productReply: CheckoutProductReply = {
+const trialOrder: CheckoutPreviewReply = {
   productID: 'prod_123',
-  name: 'OpenCloud',
-  storageAmount: 100,
+  productName: 'OpenCloud',
+  quantity: 1,
+  storagePerUnit: 100,
   storageUnit: 'GB',
-  trialDays: 30,
-  pricePerMonth: 800,
   currency: 'EUR',
-  has_valid_payment_method: true,
+  interval: 'month',
+  intervalCount: 1,
+  dueToday: 0,
+  recurringTotal: 800,
+  recurringTax: 128,
+  trialDays: 30,
+  trialUnavailableReason: '',
+  paymentMethod: {
+    has_valid_payment_method: true,
+    type: 'card',
+    card: { brand: 'visa', last4: '4242', exp_month: 12, exp_year: 2030 },
+    sepa_debit: { country: 'DE', last4: '1234' },
+    paypal: { email: 'test@example.com' },
+  },
 };
 
-const paymentMethodReply: PaymentMethodOverviewReply = {
-  has_valid_payment_method: true,
-  type: 'card',
-  card: { brand: 'visa', last4: '4242', exp_month: 12, exp_year: 2026 },
-  sepa_debit: { country: 'DE', last4: '1234' },
-  paypal: { email: 'test@example.com' },
+const paidOrder: CheckoutPreviewReply = {
+  ...trialOrder,
+  quantity: 2,
+  dueToday: 1600,
+  recurringTotal: 1600,
+  trialDays: 0,
+  trialUnavailableReason: 'quantity',
 };
 
 describe('CheckoutReview', () => {
   let fixture: ComponentFixture<CheckoutReview>;
-  let component: CheckoutReview;
+  const client = { getCheckoutPreview: vi.fn() };
 
-  const checkoutProductClient = { getCheckoutProduct: vi.fn() };
-  const paymentMethodClient = { getPaymentMethodOverview: vi.fn() };
-  const log = { error: vi.fn() };
-
-  async function setup(options: {
-    quantity?: string;
-    product?: CheckoutProductReply;
-    paymentMethod?: PaymentMethodOverviewReply;
-  } = {}): Promise<void> {
-    const { quantity = '1', product = productReply, paymentMethod = paymentMethodReply } = options;
-    checkoutProductClient.getCheckoutProduct.mockReturnValue(of(product));
-    paymentMethodClient.getPaymentMethodOverview.mockReturnValue(of(paymentMethod));
-
-    TestBed.resetTestingModule();
+  async function create(
+    params: Record<string, string>,
+    reply: CheckoutPreviewReply = trialOrder,
+    fails = false,
+  ): Promise<HTMLElement> {
+    client.getCheckoutPreview.mockReturnValue(
+      fails ? throwError(() => new Error('preview unavailable')) : of(reply),
+    );
     await TestBed.configureTestingModule({
       imports: [CheckoutReview],
       providers: [
@@ -58,13 +63,12 @@ describe('CheckoutReview', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            snapshot: { queryParamMap: convertToParamMap({ productID: product.productID, quantity }) },
-            queryParamMap: of(convertToParamMap({ productID: product.productID, quantity })),
+            snapshot: { queryParamMap: convertToParamMap(params) },
+            queryParamMap: of(convertToParamMap(params)),
           },
         },
-        { provide: CheckoutProductClient, useValue: checkoutProductClient },
-        { provide: PaymentMethodOverviewClient, useValue: paymentMethodClient },
-        { provide: Log, useValue: log },
+        { provide: CheckoutPreviewClient, useValue: client },
+        { provide: Log, useValue: { error: vi.fn() } },
       ],
     })
       .overrideComponent(CheckoutReview, {
@@ -72,76 +76,93 @@ describe('CheckoutReview', () => {
         add: { imports: [MockLoadingFailed] },
       })
       .compileComponents();
-
     fixture = TestBed.createComponent(CheckoutReview);
-    component = fixture.componentInstance;
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
   }
+
+  const text = (element: HTMLElement) => (element.textContent ?? '').replace(/\s+/g, ' ');
+  const button = (element: HTMLElement) => element.querySelector<HTMLButtonElement>('button')!;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    TestBed.resetTestingModule();
   });
 
-  it('shows the trial, amount due today, recurring amount, and payment method', async () => {
-    await setup();
-    const element = fixture.nativeElement as HTMLElement;
+  it('displays the server preview, including its trial, taxes, and payment method', async () => {
+    const element = await create({ productID: 'prod_123', quantity: '1' });
 
-    expect(element.querySelectorAll('mat-card')).toHaveLength(1);
-    expect(element.querySelectorAll('button')).toHaveLength(1);
-    const card = element.querySelector('mat-card');
-    expect(card?.textContent).toContain('Review your order');
-    expect(card?.classList.contains('sc-card--full-width')).toBe(false);
-    expect(element.textContent).toContain('OpenCloud');
-    expect(element.textContent).toContain('1 × 100 GB each');
-    expect(element.textContent).toContain('Total storage: 100 GB');
-    expect(element.textContent).toContain('30-day free trial included');
-    expect(element.textContent).toContain('No charge today');
-    expect(element.textContent).toContain('Due today');
-    expect(element.textContent).toContain('€0.00');
-    expect(element.textContent).toContain('After 30-day trial');
-    expect(element.textContent).toContain('€8.00');
-    expect(element.textContent).toContain('**** **** **** 4242 - 12/2026');
-    const paymentLogo = element.querySelector<HTMLImageElement>('.payment-logo');
-    expect(paymentLogo?.getAttribute('src')).toBe('img/logo/payment/visa_logo.png');
-    expect(paymentLogo?.alt).toBe('Visa Logo');
-    expect(element.textContent).toContain('Place order');
-    expect(card?.querySelector('.disclaimer')).toBeNull();
+    for (const expected of [
+      'Review your order',
+      '1 × 100 GB each',
+      'Total storage: 100 GB',
+      '30-day free trial included',
+      'Due today€0.00',
+      'After 30-day trial',
+      '€8.00',
+      'Includes VAT per month€1.28',
+      '**** **** **** 4242 - 12/2030',
+      'Renews every month until cancelled',
+    ]) {
+      expect(text(element)).toContain(expected);
+    }
+    expect(element.querySelector('.payment-logo')?.getAttribute('src')).toBe('img/logo/payment/visa_logo.png');
+    expect(button(element).textContent?.trim()).toBe('Zahlungspflichtig bestellen');
+    expect(button(element).querySelector('mat-icon')).toBeNull();
   });
 
-  it("shows today's and recurring charges when the order has no trial", async () => {
-    await setup({ quantity: '2' });
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-
-    expect(text).toContain('No free trial for this order');
-    expect(text).toContain('A free trial is available only when ordering one unit');
-    expect(text).toContain('Due today');
-    expect(text).toContain('€16.00');
-    expect(text).toContain('Renews monthly');
+  it('uses the server total when the order has no trial', async () => {
+    const element = await create({ productID: 'prod_123', quantity: '2' }, paidOrder);
+    expect(text(element)).toContain('No free trial for this order');
+    expect(text(element)).toContain('A free trial is available only when ordering one unit');
+    expect(text(element)).toContain('€16.00');
+    expect(text(element)).toContain('Renews every month');
   });
 
-  it('emits the selected product and quantity when the order is placed', async () => {
-    await setup({ quantity: '2' });
+  it('submits the server-confirmed quantity and allocation plan', async () => {
+    const element = await create(
+      { productID: 'prod_123', quantity: '2', allocationPlan: 'o1,u1' },
+      paidOrder,
+    );
     const placeOrder = vi.fn();
-    component.placeOrder.subscribe(placeOrder);
-
-    (fixture.nativeElement as HTMLElement).querySelector('button')?.click();
-
-    expect(placeOrder).toHaveBeenCalledWith({ productID: 'prod_123', quantity: 2 });
+    fixture.componentInstance.placeOrder.subscribe(placeOrder);
+    button(element).click();
+    expect(placeOrder).toHaveBeenCalledWith({
+      productID: 'prod_123',
+      quantity: 2,
+      checkoutID: expect.stringMatching(/^[0-9a-f-]{36}$/i),
+      allocationPlan: 'o1,u1',
+    });
   });
 
-  it('does not enable order placement without a valid payment method', async () => {
-    await setup({
-      product: { ...productReply, has_valid_payment_method: false },
-      paymentMethod: { ...paymentMethodReply, has_valid_payment_method: false },
-    });
+  it('disables ordering when a valid payment method is missing', async () => {
+    const withoutPayment = await create(
+      { productID: 'prod_123', quantity: '1' },
+      {
+        ...trialOrder,
+        paymentMethod: { ...trialOrder.paymentMethod, has_valid_payment_method: false },
+      },
+    );
+    expect(button(withoutPayment).disabled).toBe(true);
+  });
 
-    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button');
-    expect(button?.disabled).toBe(true);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('No valid payment method');
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Payment method required');
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Confirm after adding payment method');
-    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('free trial included');
+  it('allows another subscription when one already exists', async () => {
+    const element = await create({ productID: 'prod_123', quantity: '1' });
+    expect(button(element).disabled).toBe(false);
+    expect(text(element)).not.toContain('You already have this subscription');
+  });
+
+  it.each(['0', '1000', 'abc', '1.5'])('rejects invalid quantity %s instead of requesting a preview', async (quantity) => {
+    const element = await create({ productID: 'prod_123', quantity });
+    expect(client.getCheckoutPreview).not.toHaveBeenCalled();
+    expect(text(element)).toContain('Unable to load order details');
+  });
+
+  it('shows an error state when the preview request fails', async () => {
+    const element = await create({ productID: 'prod_123', quantity: '1' }, trialOrder, true);
+    expect(text(element)).toContain('Unable to load order details');
+    expect(element.querySelector('button')).toBeNull();
   });
 });

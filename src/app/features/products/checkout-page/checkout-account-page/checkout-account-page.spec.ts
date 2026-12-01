@@ -54,13 +54,13 @@ describe('CheckoutAccountPage', () => {
   });
 
   it('starts sign-in with the checkout return URL', () => {
-    fixture.nativeElement.querySelector('.account-content mat-card-actions button').click();
+    fixture.nativeElement.querySelector('mat-card-actions button').click();
 
     expect(auth.login).toHaveBeenCalledWith('/checkout?productID=prod_123&quantity=2&allocationPlan=o1%2Cu2');
   });
 
   it('starts registration with the checkout return URL', () => {
-    fixture.nativeElement.querySelectorAll('.account-content mat-card-actions button')[1].click();
+    fixture.nativeElement.querySelectorAll('mat-card-actions button')[1].click();
 
     expect(auth.register).toHaveBeenCalledWith('/checkout?productID=prod_123&quantity=2&allocationPlan=o1%2Cu2');
   });
@@ -72,7 +72,7 @@ describe('CheckoutAccountPage', () => {
 
     expect(fixture.nativeElement.textContent).toContain('person@example.com');
     expect(fixture.nativeElement.querySelector('.account-email')?.textContent).toBe('person@example.com');
-    fixture.nativeElement.querySelector('.account-content mat-card-actions button').click();
+    fixture.nativeElement.querySelector('mat-card-actions button').click();
 
     const target = vi.mocked(router.navigateByUrl).mock.calls[0]?.[0];
     expect(typeof target).toBe('string');

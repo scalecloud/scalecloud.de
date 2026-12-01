@@ -1,6 +1,8 @@
 export interface CheckoutCreateSubscriptionRequest {
     productID: string;
     quantity: number;
+    checkoutID: string;
+    allocationPlan?: string;
 }
 
 export interface CheckoutCreateSubscriptionReply {
@@ -9,4 +11,5 @@ export interface CheckoutCreateSubscriptionReply {
     productName: string;
     email: string;
     trialEnd: number;
+    clientSecret?: string;
 }

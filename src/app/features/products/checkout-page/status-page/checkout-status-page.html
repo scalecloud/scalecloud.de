@@ -1,0 +1,62 @@
+@if (isSetupIntentStatus) {
+  <app-change-payment-status-page />
+} @else if (loading()) {
+  <mat-progress-bar mode="query" aria-label="Checking subscription status" />
+} @else if (failed()) {
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>We could not confirm your order</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <p>Refresh the page or contact support if the problem continues.</p>
+      <button mat-flat-button color="primary" type="button" (click)="refresh()">Check again</button>
+    </mat-card-content>
+  </mat-card>
+} @else if (status(); as status) {
+  @switch (status.status) {
+    @case ('trialing') {
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>Your free trial is ready</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <p>{{ status.productName }} is being set up for your account.</p>
+          <a mat-flat-button color="primary" routerLink="/dashboard">Go to dashboard</a>
+        </mat-card-content>
+      </mat-card>
+    }
+    @case ('active') {
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>Your subscription is active</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <p>{{ status.productName }} is being set up for your account.</p>
+          <a mat-flat-button color="primary" routerLink="/dashboard">Go to dashboard</a>
+        </mat-card-content>
+      </mat-card>
+    }
+    @case ('processing') {
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>Your payment is processing</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <p>We will activate {{ status.productName }} after your payment is confirmed.</p>
+          <button mat-flat-button color="primary" type="button" (click)="refresh()">Check again</button>
+        </mat-card-content>
+      </mat-card>
+    }
+    @default {
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>Your payment needs attention</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <p>Update your payment method and try again.</p>
+          <a mat-flat-button color="primary" routerLink="/dashboard/change-payment">Update payment method</a>
+        </mat-card-content>
+      </mat-card>
+    }
+  }
+}

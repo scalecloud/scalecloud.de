@@ -1,9 +1,40 @@
 :host {
   display: block;
-  margin-bottom: 0.75rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.checkout {
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: 1rem 1rem 3rem;
 }
 
 mat-stepper {
-  background-color: transparent;
   --mat-stepper-container-color: transparent;
+  background-color: transparent;
+}
+
+.payment-step {
+  max-width: 34rem;
+  margin-inline: auto;
+}
+
+@media (max-width: 36rem) {
+  .checkout {
+    padding-inline: 0.5rem;
+  }
+
+  :host ::ng-deep .mat-horizontal-stepper-header-container .mat-step-header {
+    min-width: 0;
+    padding-inline: 0.25rem;
+  }
+
+  :host ::ng-deep .mat-stepper-horizontal-line {
+    min-width: 0.5rem;
+  }
+
+  :host ::ng-deep .mat-horizontal-content-container {
+    padding-inline: 0.5rem;
+  }
 }
