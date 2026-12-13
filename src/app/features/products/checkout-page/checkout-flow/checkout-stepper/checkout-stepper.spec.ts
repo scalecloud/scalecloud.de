@@ -33,7 +33,7 @@ class MockPayment {
 @Component({ selector: 'app-checkout-review', template: '[review-content]' })
 class MockReview {
   readonly submitting = input(false);
-  readonly placeOrder = output<CheckoutCreateSubscriptionRequest>();
+  readonly placeOrder = input<(request: CheckoutCreateSubscriptionRequest) => Promise<boolean>>();
 }
 
 @Component({ template: '' })
@@ -188,7 +188,7 @@ describe('CheckoutStepper', () => {
     reply.complete();
     await pending;
     expect(client.createCheckoutSubscription).toHaveBeenCalledTimes(1);
-    expect(component.submitting()).toBe(true);
+    expect(component.submitting()).toBe(false);
     expect(navigate).toHaveBeenCalledWith(['/checkout/status'], {
       queryParams: { subscriptionID: 'sub_1' },
       replaceUrl: true,
@@ -218,7 +218,7 @@ describe('CheckoutStepper', () => {
       queryParams: { subscriptionID: 'sub_2' },
       replaceUrl: true,
     });
-    expect(component.submitting()).toBe(true);
+    expect(component.submitting()).toBe(false);
   });
 
   it.each([

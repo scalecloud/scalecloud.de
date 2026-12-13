@@ -1,0 +1,85 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AsyncButton } from './async-button';
+
+describe('AsyncButton', () => {
+  let fixture: ComponentFixture<AsyncButton>;
+
+  function button(): HTMLButtonElement {
+    return fixture.nativeElement.querySelector('button');
+  }
+
+  function label(): string {
+    return button().querySelector('[aria-live="polite"]')?.textContent?.trim() ?? '';
+  }
+
+  async function create(action: () => Promise<unknown>, resetAfter = 2000): Promise<void> {
+    fixture = TestBed.createComponent(AsyncButton);
+    fixture.componentRef.setInput('action', action);
+    fixture.componentRef.setInput('resetAfter', resetAfter);
+    fixture.detectChanges();
+    await fixture.whenStable();
+  }
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [AsyncButton] });
+  });
+
+  it('disables while the action is pending and reports its result', async () => {
+    let resolveAction!: (result: string) => void;
+    const action = vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          resolveAction = resolve;
+        }),
+    );
+    await create(action);
+    const succeeded = vi.fn();
+    fixture.componentInstance.succeeded.subscribe(succeeded);
+
+    button().click();
+    fixture.detectChanges();
+
+    expect(button().disabled).toBe(true);
+    expect(button().getAttribute('aria-busy')).toBe('true');
+    expect(fixture.nativeElement.getAttribute('data-status')).toBe('loading');
+    expect(button().textContent).toContain('Saving…');
+    button().click();
+    expect(action).toHaveBeenCalledTimes(1);
+
+    resolveAction('saved');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(button().disabled).toBe(false);
+    expect(button().getAttribute('aria-busy')).toBe('false');
+    expect(fixture.nativeElement.getAttribute('data-status')).toBe('success');
+    expect(label()).toBe('Saved');
+    expect(succeeded).toHaveBeenCalledWith('saved');
+  });
+
+  it('shows an error and allows retry when the action rejects', async () => {
+    const action = vi.fn().mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce('saved');
+    await create(action, 0);
+    const failed = vi.fn();
+    fixture.componentInstance.failed.subscribe(failed);
+
+    button().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.getAttribute('data-status')).toBe('error');
+    expect(label()).toBe('Try again');
+    expect(button().disabled).toBe(false);
+    expect(failed).toHaveBeenCalledWith(expect.objectContaining({ message: 'network' }));
+
+    button().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(action).toHaveBeenCalledTimes(2);
+    expect(fixture.nativeElement.getAttribute('data-status')).toBe('success');
+    expect(label()).toBe('Saved');
+    expect(button().disabled).toBe(true);
+  });
+});

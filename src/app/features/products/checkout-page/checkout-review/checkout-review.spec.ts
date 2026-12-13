@@ -77,6 +77,7 @@ describe('CheckoutReview', () => {
       })
       .compileComponents();
     fixture = TestBed.createComponent(CheckoutReview);
+    fixture.componentRef.setInput('placeOrder', vi.fn().mockResolvedValue(true));
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -85,6 +86,7 @@ describe('CheckoutReview', () => {
 
   const text = (element: HTMLElement) => (element.textContent ?? '').replace(/\s+/g, ' ');
   const button = (element: HTMLElement) => element.querySelector<HTMLButtonElement>('button')!;
+  const buttonLabel = (element: HTMLElement) => button(element).querySelector('[aria-live="polite"]')?.textContent?.trim();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -109,8 +111,8 @@ describe('CheckoutReview', () => {
       expect(text(element)).toContain(expected);
     }
     expect(element.querySelector('.payment-logo')?.getAttribute('src')).toBe('img/logo/payment/visa_logo.png');
-    expect(button(element).textContent?.trim()).toBe('Order with obligation to pay');
-    expect(button(element).querySelector('mat-icon')).toBeNull();
+    expect(buttonLabel(element)).toBe('Order with obligation to pay');
+    expect(button(element).querySelector('mat-icon')?.textContent?.trim()).toBe('shopping_cart');
   });
 
   it('uses the server total when the order has no trial', async () => {
@@ -126,9 +128,10 @@ describe('CheckoutReview', () => {
       { productID: 'prod_123', quantity: '2', allocationPlan: 'o1,u1' },
       paidOrder,
     );
-    const placeOrder = vi.fn();
-    fixture.componentInstance.placeOrder.subscribe(placeOrder);
+    const placeOrder = vi.fn().mockResolvedValue(true);
+    fixture.componentRef.setInput('placeOrder', placeOrder);
     button(element).click();
+    await fixture.whenStable();
     expect(placeOrder).toHaveBeenCalledWith({
       productID: 'prod_123',
       quantity: 2,

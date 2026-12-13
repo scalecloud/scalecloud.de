@@ -22,7 +22,10 @@
               </div>
             }
             @case ('review') {
-              <app-checkout-review [submitting]="submitting()" (placeOrder)="createCheckoutSubscription($event)" />
+              <app-checkout-review
+                [submitting]="submitting()"
+                [placeOrder]="createCheckoutSubscriptionAction"
+              />
             }
           }
         }

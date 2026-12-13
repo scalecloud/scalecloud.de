@@ -41,6 +41,8 @@ export class CheckoutStepper {
 
   readonly steps = STEPS;
   readonly submitting = signal(false);
+  readonly createCheckoutSubscriptionAction = (request: CheckoutCreateSubscriptionRequest) =>
+    this.createCheckoutSubscription(request);
 
   readonly currentStep = toSignal(
     this.router.events.pipe(
@@ -83,14 +85,14 @@ export class CheckoutStepper {
     });
   }
 
-  async createCheckoutSubscription(request: CheckoutCreateSubscriptionRequest): Promise<void> {
+  async createCheckoutSubscription(request: CheckoutCreateSubscriptionRequest): Promise<boolean> {
     if (this.submitting()) {
-      return;
+      return false;
     }
     const errorMessage = 'Could not create Subscription. Please try again.';
     if (!request.productID || parseQuantity(String(request.quantity)) === null) {
       this.snackBar.error(errorMessage);
-      return;
+      return false;
     }
 
     this.submitting.set(true);
@@ -108,24 +110,26 @@ export class CheckoutStepper {
       if (reply?.status === 'active' || reply?.status === 'trialing') {
         this.snackBar.info('Subscription created.');
         this.navigateToStatus(reply.subscriptionID);
-        return;
+        return true;
       }
       if (reply?.status === 'incomplete' && reply.clientSecret) {
         if (await this.confirmSubscriptionPayment(reply.clientSecret, reply.subscriptionID)) {
           this.navigateToStatus(reply.subscriptionID);
-          return;
+          return true;
         }
-        this.submitting.set(false);
-        return;
+        return false;
       }
       this.snackBar.error(
         reply?.status ? 'Could not charge payment method. Please update your payment method.' : errorMessage,
       );
+      return false;
     } catch (error) {
       this.log.error(`createCheckoutSubscription failed: ${error}`);
       this.snackBar.error(errorMessage);
+      return false;
+    } finally {
+      this.submitting.set(false);
     }
-    this.submitting.set(false);
   }
 
   private async confirmSubscriptionPayment(clientSecret: string, subscriptionID: string): Promise<boolean> {

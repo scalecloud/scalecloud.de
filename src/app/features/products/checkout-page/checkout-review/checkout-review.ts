@@ -1,12 +1,12 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, effect, inject, input, output } from '@angular/core';
+import { Component, computed, effect, inject, input } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { MatButton } from '@angular/material/button';
 import { MatCard, MatCardActions, MatCardContent, MatCardHeader, MatCardTitle } from '@angular/material/card';
 import { MatDivider } from '@angular/material/divider';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { ActivatedRoute } from '@angular/router';
 import { Log } from 'src/app/core/logging/log';
+import { AsyncButton } from 'src/app/shared/async-button/async-button';
 import { LoadingFailed } from 'src/app/shared/loading-failed/loading-failed';
 import { formatPaymentMethodDisplay } from 'src/app/shared/payment-method-display';
 import { getPaymentMethodLogo } from 'src/app/shared/payment-method-logo';
@@ -20,8 +20,8 @@ import { CheckoutPreviewRequest } from './checkout-preview-model';
   templateUrl: './checkout-review.html',
   styleUrl: './checkout-review.scss',
   imports: [
+    AsyncButton,
     CurrencyPipe,
-    MatButton,
     MatCard,
     MatCardActions,
     MatCardContent,
@@ -38,7 +38,7 @@ export class CheckoutReview {
   private readonly log = inject(Log);
 
   readonly submitting = input(false);
-  readonly placeOrder = output<CheckoutCreateSubscriptionRequest>();
+  readonly placeOrder = input.required<(request: CheckoutCreateSubscriptionRequest) => Promise<boolean>>();
 
   private readonly queryParamMap = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
@@ -89,19 +89,22 @@ export class CheckoutReview {
     });
   }
 
-  submitOrder(): void {
+  readonly submitOrder = async (): Promise<void> => {
     const order = this.order();
     if (!order || !this.canOrder() || this.submitting()) {
       this.log.error('The order cannot be placed in the current state.');
-      return;
+      throw new Error('The order cannot be placed in the current state.');
     }
     const allocationPlan = this.queryParamMap().get('allocationPlan');
     const checkoutID = this.queryParamMap().get('checkoutID') ?? crypto.randomUUID();
-    this.placeOrder.emit({
+    const placed = await this.placeOrder()({
       productID: order.productID,
       quantity: order.quantity,
       checkoutID,
       ...(allocationPlan ? { allocationPlan } : {}),
     });
-  }
+    if (!placed) {
+      throw new Error('The checkout order was not completed.');
+    }
+  };
 }

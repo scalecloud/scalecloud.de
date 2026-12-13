@@ -1,0 +1,24 @@
+<button
+  [matButton]="appearance()"
+  type="button"
+  [disabled]="disabled() || locked()"
+  [showProgress]="status() === 'loading'"
+  [attr.aria-busy]="status() === 'loading'"
+  (click)="run()"
+>
+  <span class="faces">
+    <span class="face">
+      @if (view().svgIcon) {
+        <mat-icon [svgIcon]="view().svgIcon" aria-hidden="true" />
+      } @else {
+        <mat-icon aria-hidden="true">{{ view().icon }}</mat-icon>
+      }
+      <span aria-live="polite">{{ view().label }}</span>
+    </span>
+    <span class="face sizer" aria-hidden="true"><i></i>{{ loadingLabel() }}</span>
+  </span>
+  <span progressIndicator class="busy" aria-hidden="true">
+    <mat-progress-spinner mode="indeterminate" diameter="18" aria-hidden="true" />
+    {{ loadingLabel() }}
+  </span>
+</button>

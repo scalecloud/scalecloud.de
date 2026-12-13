@@ -1,0 +1,123 @@
+@use '@angular/material' as mat;
+
+@property --ab-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@mixin colors($bg, $fg) {
+  @include mat.button-overrides((
+    filled-container-color: $bg,
+    filled-label-text-color: $fg,
+    filled-disabled-container-color: $bg,
+    filled-disabled-label-text-color: $fg,
+    tonal-container-color: $bg,
+    tonal-label-text-color: $fg,
+    tonal-disabled-container-color: $bg,
+    tonal-disabled-label-text-color: $fg,
+  ));
+}
+
+:host {
+  position: relative;
+  display: inline-grid;
+  isolation: isolate;
+}
+
+button {
+  min-width: 10rem;
+  background-repeat: no-repeat;
+}
+
+mat-progress-spinner {
+  @include mat.progress-spinner-overrides((active-indicator-color: currentColor));
+}
+
+.faces {
+  display: grid;
+}
+
+.face,
+.busy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.face {
+  grid-area: 1 / 1;
+}
+
+.sizer {
+  visibility: hidden;
+}
+
+.sizer i {
+  width: 18px;
+}
+
+mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+:host([data-status='loading']) button {
+  @include mat.button-overrides((
+    filled-disabled-container-color: var(--mat-sys-primary),
+    filled-disabled-label-text-color: var(--mat-sys-on-primary),
+    tonal-disabled-container-color: var(--mat-sys-secondary-container),
+    tonal-disabled-label-text-color: var(--mat-sys-on-secondary-container),
+  ));
+}
+
+:host([data-status='success']) button {
+  @include colors(light-dark(#006d43, #3ddc97), light-dark(#fff, #002716));
+}
+
+:host([data-status='error']) button {
+  @include colors(var(--mat-sys-error), var(--mat-sys-on-error));
+}
+
+:host([data-status='loading']) {
+  button {
+    --ab-fill: color-mix(in srgb, currentColor 15%, transparent);
+    background-image: linear-gradient(var(--ab-fill), var(--ab-fill));
+    animation: ab-fill 10s cubic-bezier(0.08, 0.7, 0.25, 1) forwards;
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    z-index: -1;
+    border-radius: var(--mat-sys-corner-full);
+    background: conic-gradient(from var(--ab-angle), transparent 0 55%, var(--mat-sys-primary));
+    animation: ab-spin 1.6s linear infinite;
+  }
+}
+
+@keyframes ab-fill {
+  from {
+    background-size: 0 100%;
+  }
+
+  to {
+    background-size: 92% 100%;
+  }
+}
+
+@keyframes ab-spin {
+  to {
+    --ab-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host([data-status='loading'])::before {
+    animation: none;
+  }
+}

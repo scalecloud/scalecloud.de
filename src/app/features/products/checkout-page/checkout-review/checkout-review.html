@@ -80,19 +80,17 @@
       </p>
     </mat-card-content>
     <mat-card-actions>
-      <button
-        mat-flat-button
-        color="primary"
-        type="button"
+      <app-async-button
         class="order-button"
+        label="Order with obligation to pay"
+        loadingLabel="Connecting to Stripe…"
+        successLabel="Redirecting…"
+        icon="shopping_cart"
         [disabled]="!canOrder() || submitting()"
-        (click)="submitOrder()">
-        Order with obligation to pay
-      </button>
+        [resetAfter]="0"
+        [action]="submitOrder"
+      />
     </mat-card-actions>
-    @if (submitting()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Sending order" />
-    }
   </mat-card>
 } @else {
   <mat-progress-bar mode="query" aria-label="Loading order details" />
