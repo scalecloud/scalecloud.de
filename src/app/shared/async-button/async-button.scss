@@ -149,6 +149,10 @@ mat-icon {
   color: var(--mat-sys-primary);
 }
 
+:host([data-chip='true'][data-status='idle']) button[aria-pressed='false'] {
+  color: var(--sc-text-body);
+}
+
 :host([data-icon-button='true'][data-status='success']) button {
   color: light-dark(#006d43, #3ddc97);
 }

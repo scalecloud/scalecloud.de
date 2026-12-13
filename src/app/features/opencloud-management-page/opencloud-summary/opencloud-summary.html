@@ -18,15 +18,15 @@
       <div class="allocation-tiles">
         <div class="allocation-tile users-allocation">
           <span class="sc-section-title">Users</span>
-          <strong>{{ usersStorage() | number:'1.0-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
+          <strong>{{ usersStorage() | number:'1.0-2' }} {{ overview().storageUnit }}</strong>
         </div>
         <div class="allocation-tile spaces-allocation">
           <span class="sc-section-title">Spaces</span>
-          <strong>{{ spacesStorage() | number:'1.0-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
+          <strong>{{ spacesStorage() | number:'1.0-2' }} {{ overview().storageUnit }}</strong>
         </div>
         <div class="allocation-tile">
           <span class="sc-section-title">Unallocated</span>
-          <strong>{{ availableStorage() | number:'1.0-2' }} <small class="sc-text-muted">{{ overview().storageUnit }}</small></strong>
+          <strong>{{ availableStorage() | number:'1.0-2' }} {{ overview().storageUnit }}</strong>
         </div>
       </div>
     </div>
