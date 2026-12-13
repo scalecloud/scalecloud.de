@@ -93,7 +93,7 @@ export class OpenCloudUsers {
   }
 
   roleOptions(user: OpenCloudPersonAllocation): string[] {
-    return user.isOwner ? user.roles : this.editableRoles;
+    return user.isOwner ? [Role.Owner, ...this.editableRoles] : this.editableRoles;
   }
 
   selectedRoles(user: OpenCloudPersonAllocation): string[] {

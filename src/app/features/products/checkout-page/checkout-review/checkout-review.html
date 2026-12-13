@@ -87,7 +87,7 @@
         class="order-button"
         [disabled]="!canOrder() || submitting()"
         (click)="submitOrder()">
-        Zahlungspflichtig bestellen
+        Order with obligation to pay
       </button>
     </mat-card-actions>
     @if (submitting()) {

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Role } from 'src/app/core/permission-store/roles';
 import { avatarColorsForUid } from 'src/app/shared/avatar-colors';
 import { OpenCloudUsers } from './opencloud-users';
 
@@ -161,6 +162,18 @@ describe('OpenCloudUsers', () => {
     component.saveRoles(user);
 
     expect(rolesChanged).toHaveBeenCalledWith({ uid: 'user-1', roles: ['Billing'] });
+  });
+
+  it('always shows all editable role chips, including for the owner', () => {
+    const user = {
+      uid: 'user-1', email: 'user@example.com', roles: [], openCloudLinked: true,
+      storageQuantity: 1, isOwner: false,
+    };
+    const owner = { ...user, uid: 'owner-1', isOwner: true, roles: ['Owner', 'Administrator', 'Billing'] };
+
+    expect(component.roleOptions(user)).toEqual([Role.Administrator, Role.Billing]);
+    expect(component.roleOptions(owner)).toEqual([Role.Owner, Role.Administrator, Role.Billing]);
+    expect(component.roleOptionDisabled(owner)).toBe(true);
   });
 
   it('filters users and paginates the matching results', () => {

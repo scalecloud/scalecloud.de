@@ -85,7 +85,7 @@ export class OpenCloudManagementPage implements OnInit {
       {
         uid: data.owner.uid || data.owner.email,
         email: data.owner.email,
-        roles: ['Owner'],
+        roles: ['Owner', 'Administrator', 'Billing'],
         openCloudLinked: data.owner.openCloudLinked,
         storageQuantity: data.owner.storageQuantity,
         usedQuantity: data.owner.usedQuantity ?? 0,

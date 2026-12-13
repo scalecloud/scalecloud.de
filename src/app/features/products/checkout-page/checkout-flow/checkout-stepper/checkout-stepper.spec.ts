@@ -195,12 +195,13 @@ describe('CheckoutStepper', () => {
     });
   });
 
-  it('authenticates an incomplete subscription and routes using only its ID', async () => {
+  it('confirms an incomplete subscription and routes using only its ID', async () => {
     client.createCheckoutSubscription.mockReturnValue(
       of({ status: 'incomplete', subscriptionID: 'sub_2', clientSecret: 'pi_secret' }),
     );
+    const confirmPayment = vi.fn().mockResolvedValue({ paymentIntent: { status: 'succeeded' } });
     vi.mocked(loadStripe).mockResolvedValue({
-      handleNextAction: vi.fn().mockResolvedValue({ paymentIntent: { status: 'succeeded' } }),
+      confirmPayment,
     } as unknown as NonNullable<Awaited<ReturnType<typeof loadStripe>>>);
     const component = await open(`/checkout?${ORDER_WITH_CHECKOUT_ID}&step=review`);
     const navigate = vi.spyOn(router, 'navigate');
@@ -208,6 +209,11 @@ describe('CheckoutStepper', () => {
     await component.createCheckoutSubscription({ productID: 'prod_123', quantity: 2, checkoutID: CHECKOUT_ID });
 
     expect(loadStripe).toHaveBeenCalled();
+    expect(confirmPayment).toHaveBeenCalledWith({
+      clientSecret: 'pi_secret',
+      confirmParams: { return_url: expect.stringContaining('/checkout/status?subscriptionID=sub_2') },
+      redirect: 'if_required',
+    });
     expect(navigate).toHaveBeenCalledWith(['/checkout/status'], {
       queryParams: { subscriptionID: 'sub_2' },
       replaceUrl: true,

@@ -109,7 +109,7 @@ describe('CheckoutReview', () => {
       expect(text(element)).toContain(expected);
     }
     expect(element.querySelector('.payment-logo')?.getAttribute('src')).toBe('img/logo/payment/visa_logo.png');
-    expect(button(element).textContent?.trim()).toBe('Zahlungspflichtig bestellen');
+    expect(button(element).textContent?.trim()).toBe('Order with obligation to pay');
     expect(button(element).querySelector('mat-icon')).toBeNull();
   });
 

@@ -1,4 +1,4 @@
-import { Component, afterRenderEffect, computed, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, DOCUMENT, afterRenderEffect, computed, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 import { NavigationEnd, NavigationExtras, Params, Router } from '@angular/router';
@@ -36,6 +36,7 @@ export class CheckoutStepper {
   private readonly snackBar = inject(SnackBar);
   private readonly stripeKey = inject(StripeKey);
   private readonly subscriptionClient = inject(CheckoutSubscriptionClient);
+  private readonly document = inject<Document>(DOCUMENT);
   private readonly stepper = viewChild.required(MatStepper);
 
   readonly steps = STEPS;
@@ -110,7 +111,7 @@ export class CheckoutStepper {
         return;
       }
       if (reply?.status === 'incomplete' && reply.clientSecret) {
-        if (await this.authenticateSubscriptionPayment(reply.clientSecret)) {
+        if (await this.confirmSubscriptionPayment(reply.clientSecret, reply.subscriptionID)) {
           this.navigateToStatus(reply.subscriptionID);
           return;
         }
@@ -127,11 +128,11 @@ export class CheckoutStepper {
     this.submitting.set(false);
   }
 
-  private async authenticateSubscriptionPayment(clientSecret: string): Promise<boolean> {
+  private async confirmSubscriptionPayment(clientSecret: string, subscriptionID: string): Promise<boolean> {
     const publicKey = this.stripeKey.getPublicKey();
     if (!publicKey) {
-      this.log.error('Cannot authenticate checkout payment because the Stripe public key is unavailable.');
-      this.snackBar.error('Could not authenticate payment. Please try again.');
+      this.log.error('Cannot confirm checkout payment because the Stripe public key is unavailable.');
+      this.snackBar.error('Could not confirm payment. Please try again.');
       return false;
     }
     try {
@@ -139,22 +140,32 @@ export class CheckoutStepper {
       if (!stripe) {
         throw new Error('Stripe.js could not be loaded');
       }
-      const result = await stripe.handleNextAction({ clientSecret });
+      const returnUrl = new URL(
+        this.router.serializeUrl(
+          this.router.createUrlTree(['/checkout/status'], { queryParams: { subscriptionID } }),
+        ),
+        this.document.location.origin,
+      ).toString();
+      const result = await stripe.confirmPayment({
+        clientSecret,
+        confirmParams: { return_url: returnUrl },
+        redirect: 'if_required',
+      });
       if (result.error) {
-        this.log.error(`Checkout payment authentication failed: ${result.error.message}`);
-        this.snackBar.error('Payment authentication failed. Please update your payment method and try again.');
+        this.log.error(`Checkout payment confirmation failed: ${result.error.message}`);
+        this.snackBar.error('Payment confirmation failed. Please update your payment method and try again.');
         return false;
       }
-      const status = result.paymentIntent?.status ?? result.setupIntent?.status;
+      const status = result.paymentIntent?.status;
       if (status === 'succeeded' || status === 'processing') {
         return true;
       }
-      this.log.error(`Checkout payment authentication ended with status ${status ?? 'unknown'}.`);
+      this.log.error(`Checkout payment confirmation ended with status ${status ?? 'unknown'}.`);
       this.snackBar.error('Payment is not complete. Please update your payment method and try again.');
       return false;
     } catch (error) {
-      this.log.error('Checkout payment authentication failed', error);
-      this.snackBar.error('Could not authenticate payment. Please try again.');
+      this.log.error('Checkout payment confirmation failed', error);
+      this.snackBar.error('Could not confirm payment. Please try again.');
       return false;
     }
   }
