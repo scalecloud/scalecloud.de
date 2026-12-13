@@ -45,7 +45,7 @@ function makeActivatedRoute(subscriptionID = 'sub_123') {
 }
 
 function makePermissionStore(hasPermission = true) {
-  return { isUser: vi.fn().mockResolvedValue(hasPermission) };
+  return { hasSeat: vi.fn().mockResolvedValue(hasPermission) };
 }
 
 function makeSubscriptionService(reply = makeReply()) {
@@ -143,7 +143,7 @@ describe('SubscriptionDetailCard', () => {
     await setup();
     await stabilize(fixture);
 
-    expect(permissionStore.isUser).toHaveBeenCalledWith('sub_123');
+    expect(permissionStore.hasSeat).toHaveBeenCalledWith('sub_123');
     expect(subscriptionDetailCardClient.getSubscriptionDetail).toHaveBeenCalledWith('sub_123');
     expect(component.serviceStatus()).toBe(ServiceStatus.Success);
   });
@@ -183,7 +183,7 @@ describe('SubscriptionDetailCard', () => {
     await setup({ openCloud: true, hasPermission: false });
     await stabilize(fixture);
 
-    expect(permissionStore.isUser).not.toHaveBeenCalled();
+    expect(permissionStore.hasSeat).not.toHaveBeenCalled();
     expect(subscriptionDetailCardClient.getSubscriptionDetail).toHaveBeenCalledWith('sub_123');
     expect(component.serviceStatus()).toBe(ServiceStatus.Success);
     expect(fixture.nativeElement.querySelector('app-cancel-state')).toBeNull();
@@ -218,7 +218,7 @@ describe('SubscriptionDetailCard', () => {
 
   it('sets serviceStatus to Error and shows a snackbar when permission check throws', async () => {
     await setup();
-    permissionStore.isUser.mockRejectedValue(new Error('network'));
+    permissionStore.hasSeat.mockRejectedValue(new Error('network'));
 
     await stabilize(fixture);
 

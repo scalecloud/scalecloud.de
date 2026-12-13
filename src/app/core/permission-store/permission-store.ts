@@ -31,8 +31,9 @@ export class PermissionStore {
     return this.hasPermission(subscriptionID, Role.Administrator);
   }
 
-  async isUser(subscriptionID: string): Promise<boolean> {
-    return this.hasPermission(subscriptionID, Role.User);
+  async hasSeat(subscriptionID: string): Promise<boolean> {
+    const reply = await this.getPermissionReply(subscriptionID);
+    return Boolean(reply?.mySeat?.subscriptionID);
   }
 
   async isBilling(subscriptionID: string): Promise<boolean> {
@@ -40,12 +41,17 @@ export class PermissionStore {
   }
 
   async hasPermission(subscriptionID: string, role: Role): Promise<boolean> {
+    const reply = await this.getPermissionReply(subscriptionID);
+    return reply?.mySeat?.roles?.includes(role) ?? false;
+  }
+
+  private async getPermissionReply(subscriptionID: string): Promise<PermissionReply | undefined> {
     try {
       const cacheEntry = this.cache.get(subscriptionID);
       const now = Date.now();
 
       if (cacheEntry && (now - cacheEntry.timestamp < this.cacheDuration)) {
-        return cacheEntry.data.mySeat?.roles?.includes(role);
+        return cacheEntry.data;
       }
 
       this.loadingPermissions.set(true);
@@ -54,10 +60,10 @@ export class PermissionStore {
       };
       const reply = await firstValueFrom(this.getPermissions(request));
       this.cache.set(subscriptionID, { data: reply, timestamp: now });
-      return reply?.mySeat?.roles?.includes(role);
+      return reply;
     } catch (error) {
-      this.log.error("hasPermission failed: " + error.message);
-      return false;
+      this.log.error("getPermissionReply failed: " + error.message);
+      return undefined;
     } finally {
       this.loadingPermissions.set(false);
     }

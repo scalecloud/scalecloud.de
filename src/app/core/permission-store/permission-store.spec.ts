@@ -71,7 +71,7 @@ describe('PermissionStore', () => {
     });
 
     it('should return false when the requested role is absent', async () => {
-      httpClient.post.mockReturnValue(of(makeReply([Role.User])));
+      httpClient.post.mockReturnValue(of(makeReply([Role.Billing])));
 
       const result = await permissionStore.hasPermission(SUBSCRIPTION_ID, Role.Administrator);
 
@@ -141,7 +141,7 @@ describe('PermissionStore', () => {
       const result = await permissionStore.hasPermission(SUBSCRIPTION_ID, Role.Owner);
 
       expect(result).toBe(false);
-      expect(log.error).toHaveBeenCalledWith('hasPermission failed: network down');
+      expect(log.error).toHaveBeenCalledWith('getPermissionReply failed: network down');
     });
 
     it('should reset loadingPermissions to false even when the request fails', async () => {
@@ -176,9 +176,16 @@ describe('PermissionStore', () => {
       expect(await permissionStore.isAdministrator(SUBSCRIPTION_ID)).toBe(true);
     });
 
-    it('isUser should resolve true when the User role is present', async () => {
-      httpClient.post.mockReturnValue(of(makeReply([Role.User])));
-      expect(await permissionStore.isUser(SUBSCRIPTION_ID)).toBe(true);
+    it('hasSeat should resolve true when a seat exists without assigned roles', async () => {
+      httpClient.post.mockReturnValue(of({
+        mySeat: { subscriptionID: SUBSCRIPTION_ID, roles: [] },
+      }));
+      expect(await permissionStore.hasSeat(SUBSCRIPTION_ID)).toBe(true);
+    });
+
+    it('hasSeat should resolve false when the user has no seat', async () => {
+      httpClient.post.mockReturnValue(of({ mySeat: { subscriptionID: '', roles: [] } }));
+      expect(await permissionStore.hasSeat(SUBSCRIPTION_ID)).toBe(false);
     });
 
     it('isBilling should resolve true when the Billing role is present', async () => {
@@ -187,7 +194,7 @@ describe('PermissionStore', () => {
     });
 
     it('isOwner should resolve false when the Owner role is absent', async () => {
-      httpClient.post.mockReturnValue(of(makeReply([Role.User])));
+      httpClient.post.mockReturnValue(of(makeReply([Role.Billing])));
       expect(await permissionStore.isOwner(SUBSCRIPTION_ID)).toBe(false);
     });
   });

@@ -84,10 +84,10 @@ describe('AddSeatPage', () => {
     expect(component.inviteUserRoles).not.toContain(Role.Owner);
   });
 
-  it('should include Administrator, User and Billing roles', () => {
+  it('should include only Administrator and Billing roles', () => {
     expect(component.inviteUserRoles).toContain(Role.Administrator);
-    expect(component.inviteUserRoles).toContain(Role.User);
     expect(component.inviteUserRoles).toContain(Role.Billing);
+    expect(component.inviteUserRoles).toHaveLength(2);
   });
 
   it('should expose Role string values (not numeric keys)', () => {
@@ -184,15 +184,15 @@ describe('AddSeatPage', () => {
 
   it('should support multiple roles selected simultaneously', () => {
     component.toggleRoleSelection(Role.Administrator);
-    component.toggleRoleSelection(Role.User);
-    expect(component.selectedRoles()).toEqual([Role.Administrator, Role.User]);
+    component.toggleRoleSelection(Role.Billing);
+    expect(component.selectedRoles()).toEqual([Role.Administrator, Role.Billing]);
   });
 
   it('should not affect other selected roles when one is deselected', () => {
     component.toggleRoleSelection(Role.Administrator);
-    component.toggleRoleSelection(Role.User);
+    component.toggleRoleSelection(Role.Billing);
     component.toggleRoleSelection(Role.Administrator);
-    expect(component.selectedRoles()).toEqual([Role.User]);
+    expect(component.selectedRoles()).toEqual([Role.Billing]);
   });
 
   // ─── Keyboard handler ────────────────────────────────────────────────────────

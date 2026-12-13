@@ -67,8 +67,8 @@ export class SubscriptionDetailCard implements OnInit {
     }
 
     try {
-      const hasPermission = await this.permissionStore.isUser(subscriptionID);
-      if (hasPermission) {
+      const hasSeat = await this.permissionStore.hasSeat(subscriptionID);
+      if (hasSeat) {
         this.reloadSubscriptionDetail();
       } else {
         this.serviceStatus.set(ServiceStatus.NoPermission);
