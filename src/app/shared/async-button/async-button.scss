@@ -16,13 +16,23 @@
     tonal-label-text-color: $fg,
     tonal-disabled-container-color: $bg,
     tonal-disabled-label-text-color: $fg,
+    outlined-label-text-color: $fg,
+    outlined-outline-color: $bg,
   ));
 }
-
 :host {
+  --ab-border-radius: var(--mat-sys-corner-full);
   position: relative;
   display: inline-grid;
   isolation: isolate;
+}
+
+:host([data-chip='true']) {
+  --ab-border-radius: var(--mat-sys-corner-small, 0.5rem);
+}
+
+:host(.square-icon-button) {
+  --ab-border-radius: 0px;
 }
 
 button {
@@ -45,6 +55,15 @@ button {
 
 :host([data-icon-button='true']) button {
   min-width: var(--mat-icon-button-state-layer-size, 40px);
+}
+
+:host(.square-icon-button) button {
+  --mat-icon-button-container-shape: 0px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
 }
 
 mat-progress-spinner {
@@ -126,16 +145,8 @@ mat-icon {
   @include colors(var(--mat-sys-error), var(--mat-sys-on-error));
 }
 
-:host([data-chip='true'][data-status='success']) button {
-  color: light-dark(#006d43, #3ddc97);
-}
-
 :host([data-chip='true'][data-status='loading']) button {
   color: var(--mat-sys-primary);
-}
-
-:host([data-chip='true'][data-status='error']) button {
-  color: var(--mat-sys-error);
 }
 
 :host([data-icon-button='true'][data-status='success']) button {
@@ -160,32 +171,32 @@ mat-icon {
   ));
 }
 
-:host([data-status='loading']) {
-  button {
-    --ab-fill: color-mix(in srgb, currentColor 15%, transparent);
-    background-image: linear-gradient(var(--ab-fill), var(--ab-fill));
-    animation: ab-fill 10s cubic-bezier(0.08, 0.7, 0.25, 1) forwards;
-  }
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -2px;
-    z-index: -1;
-    border-radius: var(--mat-sys-corner-full);
-    background: conic-gradient(from var(--ab-angle), transparent 0 55%, var(--mat-sys-primary));
-    animation: ab-spin 1.6s linear infinite;
-  }
-}
-
-@keyframes ab-fill {
-  from {
-    background-size: 0 100%;
-  }
-
-  to {
-    background-size: 92% 100%;
-  }
+:host([data-status='loading'])::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: 1;
+  padding: 2px;
+  border-radius: calc(var(--ab-border-radius) + 2px);
+  background: conic-gradient(
+    from var(--ab-angle),
+    transparent 0deg 235deg,
+    color-mix(in srgb, var(--mat-sys-primary) 25%, transparent) 280deg,
+    var(--mat-sys-primary) 325deg,
+    var(--mat-sys-tertiary, var(--mat-sys-on-primary)) 345deg,
+    transparent 360deg
+  );
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--mat-sys-primary) 45%, transparent));
+  animation: ab-spin 1.6s linear infinite;
 }
 
 @keyframes ab-spin {

@@ -6,7 +6,7 @@
         <strong>{{ usagePercent() | number:'1.0-0' }} %</strong>
         <div class="allocation-control" role="group" [attr.aria-label]="'Storage allocation for ' + label()">
           <div class="sc-stepper">
-            <app-async-button iconButton
+            <app-async-button class="square-icon-button" iconButton
               [label]="'Reduce storage for ' + label()" loadingLabel="Saving allocation…"
               successLabel="Allocation saved" errorLabel="Retry allocation" icon="remove"
               [disabled]="busy() || allocationBusy() || storageQuantity() <= minimumQuantity()"
@@ -14,7 +14,7 @@
             <span class="allocation-value">
               {{ storageQuantity() * storageAmount() | number:'1.0-2' }}
             </span>
-            <app-async-button iconButton
+            <app-async-button class="square-icon-button" iconButton
               [label]="'Increase storage for ' + label()" loadingLabel="Saving allocation…"
               successLabel="Allocation saved" errorLabel="Retry allocation" icon="add"
               [disabled]="busy() || allocationBusy() || availableQuantity() < 1"

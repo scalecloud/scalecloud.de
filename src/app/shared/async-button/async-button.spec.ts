@@ -34,6 +34,8 @@ describe('AsyncButton', () => {
         }),
     );
     await create(action);
+    fixture.componentRef.setInput('chip', true);
+    fixture.detectChanges();
     expect(button().querySelector('.mat-mdc-button-progress-indicator-container')).toBeNull();
     const succeeded = vi.fn();
     fixture.componentInstance.succeeded.subscribe(succeeded);
@@ -59,12 +61,15 @@ describe('AsyncButton', () => {
     expect(button().getAttribute('aria-busy')).toBe('false');
     expect(fixture.nativeElement.getAttribute('data-status')).toBe('success');
     expect(label()).toBe('Saved');
+    expect(button().querySelector('mat-icon')?.textContent?.trim()).toBe('check_circle');
     expect(succeeded).toHaveBeenCalledWith('saved');
   });
 
   it('shows an error and allows retry when the action rejects', async () => {
     const action = vi.fn().mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce('saved');
     await create(action, 0);
+    fixture.componentRef.setInput('chip', true);
+    fixture.detectChanges();
     const failed = vi.fn();
     fixture.componentInstance.failed.subscribe(failed);
 
@@ -74,6 +79,7 @@ describe('AsyncButton', () => {
 
     expect(fixture.nativeElement.getAttribute('data-status')).toBe('error');
     expect(label()).toBe('Try again');
+    expect(button().querySelector('mat-icon')?.textContent?.trim()).toBe('error');
     expect(button().disabled).toBe(false);
     expect(failed).toHaveBeenCalledWith(expect.objectContaining({ message: 'network' }));
 

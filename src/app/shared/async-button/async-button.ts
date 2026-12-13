@@ -50,7 +50,7 @@ export class AsyncButton {
       case 'loading':
         return { label: this.loadingLabel(), icon: '', svgIcon: '' };
       case 'success':
-        return { label: this.successLabel(), icon: 'check', svgIcon: '' };
+        return { label: this.successLabel(), icon: 'check_circle', svgIcon: '' };
       case 'error':
         return { label: this.errorLabel(), icon: 'error', svgIcon: '' };
       default:

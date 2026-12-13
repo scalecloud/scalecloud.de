@@ -44,10 +44,16 @@
   gap: 0.2rem;
 }
 
+.usage-copy .sc-stepper {
+  box-sizing: border-box;
+  height: 2.625rem;
+  padding: 0.25rem;
+}
+
 .usage-copy .sc-stepper > app-async-button {
-  width: 2.5rem;
-  height: 2.5rem;
-  flex: 0 0 2.5rem;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
 }
 
 .allocation-value {
