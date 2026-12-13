@@ -6,6 +6,7 @@ export interface OpenCloudUsagePoint {
 export interface OpenCloudOwnerAllocation {
   uid: string;
   email: string;
+  roles: string[];
   openCloudLinked: boolean;
   storageQuantity: number;
   usedQuantity?: number;

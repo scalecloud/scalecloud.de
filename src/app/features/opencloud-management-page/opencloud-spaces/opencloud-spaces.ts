@@ -29,7 +29,6 @@ export class OpenCloudSpaces {
   readonly availableQuantity = input.required<number>();
   readonly storageAmount = input.required<number>();
   readonly storageUnit = input.required<string>();
-  readonly busy = input(false);
   readonly showCreateForm = input(false);
   readonly createAction = input.required<(request: Omit<OpenCloudCreateSpaceRequest, 'subscriptionID'>) => Promise<void>>();
   readonly allocationAction = input.required<(request: { spaceID: string; storageQuantity: number }) => Promise<void>>();
@@ -38,6 +37,8 @@ export class OpenCloudSpaces {
   readonly deleteSpaceAction = input.required<(request: Omit<OpenCloudDeleteSpaceRequest, 'subscriptionID'>) => Promise<void>>();
   readonly name = signal('');
   readonly initialQuantity = signal(1);
+  readonly createPending = signal(false);
+  private readonly pendingSpaceIDs = signal(new Set<string>());
   readonly pageSize = signal(25);
   readonly pageIndex = linkedSignal(() => {
     this.searchQuery();
@@ -65,12 +66,18 @@ export class OpenCloudSpaces {
 
   readonly submitCreateAction = async (): Promise<void> => {
     const name = this.name().trim();
+    if (this.createPending()) throw new Error('Space creation is already in progress.');
     if (!name || this.availableQuantity() < 1 || this.initialQuantity() < 1) {
       throw new Error('Provide a space name and storage allocation.');
     }
-    await this.createAction()({ name, storageQuantity: this.initialQuantity() });
-    this.name.set('');
-    this.initialQuantity.set(1);
+    this.createPending.set(true);
+    try {
+      await this.createAction()({ name, storageQuantity: this.initialQuantity() });
+      this.name.set('');
+      this.initialQuantity.set(1);
+    } finally {
+      this.createPending.set(false);
+    }
   };
 
   setInitialQuantity(value: string): void {
@@ -81,21 +88,51 @@ export class OpenCloudSpaces {
   }
 
   allocationActionFor(space: OpenCloudSpaceAllocation, change: number): () => Promise<void> {
-    return async () => {
+    return () => this.withSpaceMutation(space.id, async () => {
       const next = space.storageQuantity + change;
       if (next < 1 || next > space.storageQuantity + this.availableQuantity()) {
         throw new Error('Storage allocation is outside the available range.');
       }
       await this.allocationAction()({ spaceID: space.id, storageQuantity: next });
-    };
+    });
   }
 
   assignFirstUnitActionFor(space: OpenCloudSpaceAllocation): () => Promise<void> {
-    return () => this.allocationAction()({ spaceID: space.id, storageQuantity: 1 });
+    return () => this.withSpaceMutation(space.id, () =>
+      this.allocationAction()({ spaceID: space.id, storageQuantity: 1 }));
   }
 
   deleteSpaceActionFor(space: OpenCloudSpaceAllocation): () => Promise<void> {
-    return () => this.deleteSpaceAction()({ spaceID: space.id });
+    return () => this.withSpaceMutation(space.id, () =>
+      this.deleteSpaceAction()({ spaceID: space.id }));
+  }
+
+  addMemberActionFor(space: OpenCloudSpaceAllocation): (request: Omit<OpenCloudAddSpaceMemberRequest, 'subscriptionID'>) => Promise<void> {
+    return (request) => this.withSpaceMutation(space.id, () => this.addMemberAction()(request));
+  }
+
+  removeMemberActionFor(space: OpenCloudSpaceAllocation): (request: Omit<OpenCloudRemoveSpaceMemberRequest, 'subscriptionID'>) => Promise<void> {
+    return (request) => this.withSpaceMutation(space.id, () => this.removeMemberAction()(request));
+  }
+
+  spaceMutationPending(spaceID: string): boolean {
+    return this.pendingSpaceIDs().has(spaceID);
+  }
+
+  private async withSpaceMutation(spaceID: string, action: () => Promise<void>): Promise<void> {
+    if (this.spaceMutationPending(spaceID)) {
+      throw new Error('An update for this space is already in progress.');
+    }
+    this.pendingSpaceIDs.update((ids) => new Set(ids).add(spaceID));
+    try {
+      await action();
+    } finally {
+      this.pendingSpaceIDs.update((ids) => {
+        const next = new Set(ids);
+        next.delete(spaceID);
+        return next;
+      });
+    }
   }
 
 }

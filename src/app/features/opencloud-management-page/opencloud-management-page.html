@@ -6,7 +6,7 @@
   }
 
   @if (serviceStatus() === ServiceStatus.Success && overview(); as data) {
-    <div class="management-content" [class.is-busy]="busy()">
+    <div class="management-content">
       <mat-tab-group animationDuration="0ms" class="management-tabs" aria-label="OpenCloud subscription sections"
         (selectedIndexChange)="onTabChange()">
         <mat-tab label="Overview">
@@ -47,7 +47,7 @@
                 </mat-form-field>
                 @if (!showForm()) {
                   <button mat-flat-button class="add-item" type="button"
-                    [disabled]="busy() || (activeTab() === 'spaces' && availableQuantity() < 1)"
+                    [disabled]="activeTab() === 'spaces' && availableQuantity() < 1"
                     (click)="openForm(activeTab())">
                     <mat-icon aria-hidden="true">{{ activeTab() === 'users' ? 'person_add' : 'add_box' }}</mat-icon>
                     {{ activeTab() === 'users' ? 'Invite a user' : 'Create a space' }}
@@ -58,13 +58,13 @@
               <mat-tab-nav-panel #tabPanel class="management-tab-panel">
                 @if (activeTab() === 'users') {
                   <app-opencloud-users [users]="users()" [availableQuantity]="availableQuantity()"
-                    [storageAmount]="data.storageAmount" [storageUnit]="data.storageUnit" [busy]="busy()"
+                    [storageAmount]="data.storageAmount" [storageUnit]="data.storageUnit"
                     [searchQuery]="searchQuery()" [showInviteForm]="showForm()" [inviteAction]="inviteUser"
                     [allocationAction]="updateUserAllocation" [rolesAction]="updateUserRoles"
                     [removeUserAction]="removeUser" />
                 } @else {
                   <app-opencloud-spaces [spaces]="data.spaces" [availableQuantity]="availableQuantity()"
-                    [storageAmount]="data.storageAmount" [storageUnit]="data.storageUnit" [busy]="busy()"
+                    [storageAmount]="data.storageAmount" [storageUnit]="data.storageUnit"
                     [searchQuery]="searchQuery()" [showCreateForm]="showForm()" [createAction]="createSpace"
                     [allocationAction]="updateSpaceStorage" [addMemberAction]="addSpaceMember"
                     [removeMemberAction]="removeSpaceMember" [deleteSpaceAction]="deleteSpace" />

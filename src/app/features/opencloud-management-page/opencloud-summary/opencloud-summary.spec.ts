@@ -9,7 +9,8 @@ const overview: OpenCloudOverviewReply = {
   storageAmount: 1,
   storageUnit: 'TB',
   owner: {
-    uid: 'owner', email: 'owner@example.com', openCloudLinked: true, storageQuantity: 2,
+    uid: 'owner', email: 'owner@example.com', roles: ['Owner', 'Administrator', 'Billing'],
+    openCloudLinked: true, storageQuantity: 2,
     dailyUsage: [{ date: '2026-10-01', usedQuantity: 1 }, { date: '2026-10-02', usedQuantity: 1.2 }],
   },
   users: [{

@@ -6,17 +6,19 @@
         <strong>{{ usagePercent() | number:'1.0-0' }} %</strong>
         <div class="allocation-control" role="group" [attr.aria-label]="'Storage allocation for ' + label()">
           <div class="sc-stepper">
-            <app-async-button appearance="tonal" [compact]="true"
+            <app-async-button iconButton
               [label]="'Reduce storage for ' + label()" loadingLabel="Saving allocation…"
               successLabel="Allocation saved" errorLabel="Retry allocation" icon="remove"
-              [disabled]="busy() || storageQuantity() <= minimumQuantity()" [action]="decreaseAction()" />
+              [disabled]="busy() || allocationBusy() || storageQuantity() <= minimumQuantity()"
+              [action]="decreaseAsyncAction" />
             <span class="allocation-value">
               {{ storageQuantity() * storageAmount() | number:'1.0-2' }}
             </span>
-            <app-async-button appearance="tonal" [compact]="true"
+            <app-async-button iconButton
               [label]="'Increase storage for ' + label()" loadingLabel="Saving allocation…"
               successLabel="Allocation saved" errorLabel="Retry allocation" icon="add"
-              [disabled]="busy() || availableQuantity() < 1" [action]="increaseAction()" />
+              [disabled]="busy() || allocationBusy() || availableQuantity() < 1"
+              [action]="increaseAsyncAction" />
           </div>
           <span class="sc-text-muted">{{ storageUnit() }}</span>
         </div>
@@ -44,6 +46,7 @@
     <span class="sc-text-body">No storage assigned</span>
     <app-async-button label="Assign 1 unit" loadingLabel="Assigning storage…"
       successLabel="Storage assigned" errorLabel="Retry assignment" icon="add"
-      [disabled]="busy() || availableQuantity() < 1" [action]="assignAction()" [resetAfter]="0" />
+      [disabled]="busy() || allocationBusy() || availableQuantity() < 1"
+      [action]="assignAsyncAction" [resetAfter]="0" />
   </div>
 }

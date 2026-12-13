@@ -31,7 +31,10 @@ describe('OpenCloudManagementClient', () => {
     const req = http.expectOne(`${apiUrl}/dashboard/opencloud/overview`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(request);
-    req.flush({ subscriptionID: 'sub-1', totalQuantity: 1, storageAmount: 1, storageUnit: 'TB', owner: {}, users: [], spaces: [] });
+    req.flush({
+      subscriptionID: 'sub-1', totalQuantity: 1, storageAmount: 1, storageUnit: 'TB',
+      owner: { roles: [] }, users: [], spaces: [],
+    });
   });
 
   it('adds an OpenCloud user to a space by email', () => {

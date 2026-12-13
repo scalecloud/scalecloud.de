@@ -10,25 +10,25 @@
             <mat-form-field appearance="outline" class="email-field" subscriptSizing="dynamic">
               <mat-label>Email address</mat-label>
               <input matInput id="invite-email" type="email" autocomplete="email" required
-                [value]="email()" [disabled]="busy()"
+                [value]="email()" [disabled]="invitePending()"
                 (input)="email.set($any($event.target).value)">
             </mat-form-field>
             <mat-form-field appearance="outline" class="quantity-field" subscriptSizing="dynamic">
               <mat-label>Storage</mat-label>
               <input matInput aria-label="Storage for invited person" type="number" min="0" step="1"
                 [max]="availableQuantity()" [value]="inviteQuantity()"
-                [disabled]="busy()"
+                [disabled]="invitePending()"
                 (change)="setInviteQuantity($any($event.target).value)">
               <span matSuffix>{{ storageAmount() }} {{ storageUnit() }}</span>
             </mat-form-field>
             <app-async-button type="submit" label="Invite" loadingLabel="Sending invitation…"
               successLabel="Invitation sent" errorLabel="Retry invitation" icon="send"
-              [disabled]="busy() || !canInvite()" [action]="submitInviteAction" [resetAfter]="0" />
+              [disabled]="invitePending() || !canInvite()" [action]="submitInviteAction" [resetAfter]="0" />
           </div>
           <mat-chip-listbox multiple aria-label="Roles for invited person" class="role-chip-list">
             @for (role of editableRoles; track role) {
               <mat-chip-option [selected]="inviteRoles().includes(role)"
-                [disabled]="busy()" [matTooltip]="roleDescriptions[role]"
+                [disabled]="invitePending()" [matTooltip]="roleDescriptions[role]"
                 (selectionChange)="setInviteRoleSelected(role, $event.selected)">
                 {{ roleLabel(role) }}
               </mat-chip-option>
@@ -56,36 +56,30 @@
                 <app-async-button class="remove-user" appearance="tonal" [danger]="true" [compact]="true"
                   [label]="'Remove ' + user.email + ' from subscription'" loadingLabel="Removing user…"
                   successLabel="User removed" errorLabel="Retry removal" icon="person_remove"
-                  [disabled]="busy()" [action]="removeUserActionFor(user)" [resetAfter]="0" />
+                  [disabled]="userMutationPending(user.uid)" [action]="removeUserActionFor(user)" [resetAfter]="0" />
               }
             </div>
             <app-opencloud-storage-usage allocation-usage [label]="user.email"
               [storageQuantity]="user.storageQuantity" [minimumQuantity]="0" [usedQuantity]="user.usedQuantity ?? 0"
               [storageAmount]="storageAmount()" [storageUnit]="storageUnit()"
-              [availableQuantity]="availableQuantity()" [busy]="busy()" [dailyUsage]="user.dailyUsage ?? []"
+              [availableQuantity]="availableQuantity()" [busy]="userMutationPending(user.uid)"
+              [dailyUsage]="user.dailyUsage ?? []"
               [decreaseAction]="allocationActionFor(user, -1)" [increaseAction]="allocationActionFor(user, 1)"
               [assignAction]="assignFirstUnitActionFor(user)" />
             <div allocation-details>
               <div class="role-list">
-                <mat-chip-listbox multiple class="role-chip-list" [attr.aria-label]="'Roles for ' + user.email">
+                <div class="role-chip-list" role="group" [attr.aria-label]="'Roles for ' + user.email">
                   @for (role of roleOptions(user); track role) {
-                    <mat-chip-option [selected]="selectedRoles(user).includes(role)"
-                      [disabled]="roleOptionDisabled(user)" [matTooltip]="roleDescription(role)"
-                      (selectionChange)="setRoleSelected(user, role, $event.selected)">
-                      {{ roleLabel(role) }}
-                    </mat-chip-option>
+                    @let selected = selectedRoles(user).includes(role);
+                    <app-async-button chip [pressed]="selected"
+                      [appearance]="selected ? 'tonal' : 'outlined'"
+                      [label]="roleLabel(role)" [loadingLabel]="roleLabel(role)"
+                      [successLabel]="roleLabel(role)" [errorLabel]="'Retry ' + roleLabel(role)"
+                      [icon]="selected ? 'check' : ''" [matTooltip]="roleDescription(role)"
+                      [disabled]="roleOptionDisabled(role, user.uid)"
+                      [action]="toggleRoleActionFor(user, role)" [resetAfter]="1200" />
                   }
-                </mat-chip-listbox>
-                @if (!user.isOwner && rolesChanged(user)) {
-                  <div class="role-actions">
-                    <app-async-button appearance="tonal" label="Save roles" loadingLabel="Saving roles…"
-                      successLabel="Roles saved" errorLabel="Retry save" icon="save"
-                      [disabled]="busy()" [action]="saveRolesActionFor(user)" [resetAfter]="0" />
-                    <button mat-button type="button" [disabled]="busy()" (click)="cancelRoleChanges(user)">
-                      Cancel
-                    </button>
-                  </div>
-                }
+                </div>
               </div>
             </div>
           </app-opencloud-allocation-header>

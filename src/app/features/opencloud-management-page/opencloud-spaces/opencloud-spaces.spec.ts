@@ -48,6 +48,29 @@ describe('OpenCloudSpaces', () => {
     expect(createAction).not.toHaveBeenCalled();
   });
 
+  it('allows mutations for different spaces concurrently while locking the same space', async () => {
+    let releaseFirst!: () => void;
+    allocationAction.mockImplementationOnce(() => new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    }));
+    const firstSpace = { id: 'space-1', name: 'Design', storageQuantity: 2, memberCount: 0, members: [] };
+    const secondSpace = { id: 'space-2', name: 'Engineering', storageQuantity: 2, memberCount: 0, members: [] };
+
+    const firstUpdate = component.allocationActionFor(firstSpace, -1)();
+    await Promise.resolve();
+    expect(component.spaceMutationPending(firstSpace.id)).toBe(true);
+    expect(component.spaceMutationPending(secondSpace.id)).toBe(false);
+    await expect(component.allocationActionFor(firstSpace, -1)()).rejects.toThrow();
+
+    await component.allocationActionFor(secondSpace, -1)();
+    expect(allocationAction).toHaveBeenCalledTimes(2);
+    expect(component.spaceMutationPending(secondSpace.id)).toBe(false);
+
+    releaseFirst();
+    await firstUpdate;
+    expect(component.spaceMutationPending(firstSpace.id)).toBe(false);
+  });
+
   it('renders the space usage and allocation clearly', () => {
     fixture.componentRef.setInput('spaces', [{
       id: 'space-1',

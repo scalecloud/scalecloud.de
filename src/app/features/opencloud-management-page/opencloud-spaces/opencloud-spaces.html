@@ -6,20 +6,21 @@
         <mat-form-field appearance="outline" class="space-name-field" subscriptSizing="dynamic">
           <mat-label>Space name</mat-label>
           <input matInput id="space-name" type="text" maxlength="80" required
-            [value]="name()" [disabled]="busy() || availableQuantity() < 1"
+            [value]="name()" [disabled]="createPending() || availableQuantity() < 1"
             (input)="name.set($any($event.target).value)">
         </mat-form-field>
         <mat-form-field appearance="outline" class="quantity-field" subscriptSizing="dynamic">
           <mat-label>Storage</mat-label>
           <input matInput aria-label="Storage for new space" type="number" min="1"
             [max]="availableQuantity()" [value]="initialQuantity()"
-            [disabled]="busy() || availableQuantity() < 1"
+            [disabled]="createPending() || availableQuantity() < 1"
             (change)="setInitialQuantity($any($event.target).value)">
           <span matSuffix>{{ storageAmount() }} {{ storageUnit() }}</span>
         </mat-form-field>
         <app-async-button type="submit" label="Create" loadingLabel="Creating space…"
           successLabel="Space created" errorLabel="Retry creation" icon="add"
-          [disabled]="busy() || availableQuantity() < 1" [action]="submitCreateAction" [resetAfter]="0" />
+          [disabled]="createPending() || availableQuantity() < 1"
+          [action]="submitCreateAction" [resetAfter]="0" />
       </div>
       @if (availableQuantity() < 1) {
         <p class="form-hint">At least one unit must be available to create a space.</p>
@@ -40,16 +41,19 @@
               <app-async-button class="delete-space" appearance="tonal" [danger]="true" [compact]="true"
                 [label]="'Delete space ' + space.name" loadingLabel="Deleting space…"
                 successLabel="Space deleted" errorLabel="Retry deletion" icon="delete"
-                [disabled]="busy()" [action]="deleteSpaceActionFor(space)" [resetAfter]="0" />
+                [disabled]="spaceMutationPending(space.id)"
+                [action]="deleteSpaceActionFor(space)" [resetAfter]="0" />
             </div>
             <app-opencloud-storage-usage allocation-usage [label]="space.name"
               [storageQuantity]="space.storageQuantity" [usedQuantity]="space.usedQuantity ?? 0"
               [storageAmount]="storageAmount()" [storageUnit]="storageUnit()"
-              [availableQuantity]="availableQuantity()" [busy]="busy()" [dailyUsage]="space.dailyUsage ?? []"
+              [availableQuantity]="availableQuantity()" [busy]="spaceMutationPending(space.id)"
+              [dailyUsage]="space.dailyUsage ?? []"
               [decreaseAction]="allocationActionFor(space, -1)" [increaseAction]="allocationActionFor(space, 1)"
               [assignAction]="assignFirstUnitActionFor(space)" />
             <app-opencloud-space-members allocation-details [space]="space"
-              [busy]="busy()" [addMemberAction]="addMemberAction()" [removeMemberAction]="removeMemberAction()" />
+              [busy]="spaceMutationPending(space.id)" [addMemberAction]="addMemberActionFor(space)"
+              [removeMemberAction]="removeMemberActionFor(space)" />
           </app-opencloud-allocation-header>
         </mat-card-content>
       </mat-card>

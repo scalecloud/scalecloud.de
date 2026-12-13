@@ -30,10 +30,21 @@ button {
   background-repeat: no-repeat;
 }
 
-:host([data-compact='true']) button {
+:host([data-chip='true']) button {
+  min-width: 0;
+  width: auto;
+  padding-inline: 0.75rem;
+  border-radius: var(--mat-sys-corner-small, 0.5rem);
+}
+
+:host([data-compact='true']:not([data-icon-button='true'])) button {
   min-width: 40px;
   width: 40px;
   padding-inline: 0;
+}
+
+:host([data-icon-button='true']) button {
+  min-width: var(--mat-icon-button-state-layer-size, 40px);
 }
 
 mat-progress-spinner {
@@ -92,6 +103,12 @@ mat-icon {
   font-size: 18px;
 }
 
+:host([data-icon-button='true']) mat-icon {
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+}
+
 :host([data-status='loading']) button {
   @include mat.button-overrides((
     filled-disabled-container-color: var(--mat-sys-primary),
@@ -107,6 +124,30 @@ mat-icon {
 
 :host([data-status='error']) button {
   @include colors(var(--mat-sys-error), var(--mat-sys-on-error));
+}
+
+:host([data-chip='true'][data-status='success']) button {
+  color: light-dark(#006d43, #3ddc97);
+}
+
+:host([data-chip='true'][data-status='loading']) button {
+  color: var(--mat-sys-primary);
+}
+
+:host([data-chip='true'][data-status='error']) button {
+  color: var(--mat-sys-error);
+}
+
+:host([data-icon-button='true'][data-status='success']) button {
+  color: light-dark(#006d43, #3ddc97);
+}
+
+:host([data-icon-button='true'][data-status='loading']) button {
+  color: var(--mat-sys-primary);
+}
+
+:host([data-icon-button='true'][data-status='error']) button {
+  color: var(--mat-sys-error);
 }
 
 :host([data-danger='true'][data-status='idle']) button,

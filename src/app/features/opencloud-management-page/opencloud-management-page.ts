@@ -75,10 +75,10 @@ export class OpenCloudManagementPage implements OnInit {
   readonly ServiceStatus = ServiceStatus;
   readonly serviceStatus = signal(ServiceStatus.Initializing);
   readonly overview = signal<OpenCloudOverviewReply | null>(null);
-  readonly busy = signal(false);
   readonly activeTab = signal<'users' | 'spaces'>('users');
   readonly showForm = signal(false);
   readonly searchQuery = signal('');
+  private overviewRequestID = 0;
   readonly users = computed(() => {
     const data = this.overview();
     if (!data) return [];
@@ -86,7 +86,7 @@ export class OpenCloudManagementPage implements OnInit {
       {
         uid: data.owner.uid || data.owner.email,
         email: data.owner.email,
-        roles: ['Owner', 'Administrator', 'Billing'],
+        roles: data.owner.roles,
         openCloudLinked: data.owner.openCloudLinked,
         storageQuantity: data.owner.storageQuantity,
         usedQuantity: data.owner.usedQuantity ?? 0,
@@ -106,10 +106,10 @@ export class OpenCloudManagementPage implements OnInit {
   });
 
   ngOnInit(): void {
-    this.loadOverview();
+    void this.loadOverview();
   }
 
-  loadOverview(showLoading = true): void {
+  async loadOverview(showLoading = true): Promise<void> {
     const subscriptionID = this.subscriptionID();
     if (!subscriptionID) {
       this.log.error('OpenCloudManagementPage.loadOverview: subscriptionID is missing');
@@ -117,19 +117,18 @@ export class OpenCloudManagementPage implements OnInit {
       return;
     }
 
+    const requestID = ++this.overviewRequestID;
     if (showLoading) this.serviceStatus.set(ServiceStatus.Loading);
-    this.client.getOverview({ subscriptionID }).subscribe({
-      next: (reply) => {
-        this.overview.set(reply);
-        this.serviceStatus.set(ServiceStatus.Success);
-        this.busy.set(false);
-      },
-      error: (error: unknown) => {
-        this.log.error('OpenCloud storage overview failed', error);
-        this.serviceStatus.set(ServiceStatus.Error);
-        this.busy.set(false);
-      },
-    });
+    try {
+      const reply = await firstValueFrom(this.client.getOverview({ subscriptionID }));
+      if (requestID !== this.overviewRequestID) return;
+      this.overview.set(reply);
+      this.serviceStatus.set(ServiceStatus.Success);
+    } catch (error: unknown) {
+      if (requestID !== this.overviewRequestID) return;
+      this.log.error('OpenCloud storage overview failed', error);
+      this.serviceStatus.set(ServiceStatus.Error);
+    }
   }
 
   readonly inviteUser = (request: Omit<OpenCloudInviteUserRequest, 'subscriptionID'>): Promise<void> =>
@@ -234,18 +233,14 @@ export class OpenCloudManagementPage implements OnInit {
     onSuccess?: () => void,
     errorMessage = 'Could not update OpenCloud storage. Please try again.',
   ): Promise<void> {
-    if (this.busy()) throw new Error('An OpenCloud update is already in progress.');
-    this.busy.set(true);
-    this.snackBar.infoDuration('Changes are being saved', 0);
     try {
       await firstValueFrom(action());
+      await this.loadOverview(false);
       this.snackBar.info(successMessage);
       onSuccess?.();
-      this.loadOverview(false);
     } catch (error: unknown) {
       this.log.error('OpenCloud storage update failed', error);
       this.snackBar.error(errorMessage);
-      this.busy.set(false);
       throw error;
     }
   }

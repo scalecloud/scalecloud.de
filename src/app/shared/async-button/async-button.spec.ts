@@ -34,12 +34,16 @@ describe('AsyncButton', () => {
         }),
     );
     await create(action);
+    expect(button().querySelector('.mat-mdc-button-progress-indicator-container')).toBeNull();
     const succeeded = vi.fn();
     fixture.componentInstance.succeeded.subscribe(succeeded);
 
     button().click();
     fixture.detectChanges();
 
+    expect(button().querySelector('.mat-mdc-button-progress-indicator-container mat-progress-spinner'))
+      .not.toBeNull();
+    expect(button().querySelector('.mdc-button__label mat-progress-spinner')).toBeNull();
     expect(button().disabled).toBe(true);
     expect(button().getAttribute('aria-busy')).toBe('true');
     expect(fixture.nativeElement.getAttribute('data-status')).toBe('loading');
@@ -102,5 +106,30 @@ describe('AsyncButton', () => {
     expect(action).not.toHaveBeenCalled();
     expect(fixture.nativeElement.getAttribute('data-status')).toBe('idle');
     form.remove();
+  });
+
+  it('uses Angular Material icon buttons and keeps the async progress indicator', async () => {
+    let resolveAction!: (result: string) => void;
+    const action = vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          resolveAction = resolve;
+        }),
+    );
+    await create(action);
+    fixture.componentRef.setInput('iconButton', true);
+    fixture.detectChanges();
+
+    expect(button().querySelector('.mat-mdc-button-progress-indicator-container')).toBeNull();
+    button().click();
+    fixture.detectChanges();
+
+    expect(button().classList.contains('mat-mdc-icon-button')).toBe(true);
+    expect(button().querySelector('.mat-mdc-button-progress-indicator-container mat-progress-spinner'))
+      .not.toBeNull();
+    expect(button().querySelector('.mdc-button__label mat-progress-spinner')).toBeNull();
+
+    resolveAction('saved');
+    await fixture.whenStable();
   });
 });

@@ -52,6 +52,33 @@ describe('OpenCloudUsers', () => {
     expect(allocationAction).toHaveBeenCalledWith({ uid: 'user-1', storageQuantity: 0, isOwner: false });
   });
 
+  it('allows mutations for different users concurrently while locking the same user', async () => {
+    let releaseFirst!: () => void;
+    allocationAction.mockImplementationOnce(() => new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    }));
+    const firstUser = {
+      uid: 'user-1', email: 'one@example.com', roles: [], openCloudLinked: true, storageQuantity: 2, isOwner: false,
+    };
+    const secondUser = {
+      uid: 'user-2', email: 'two@example.com', roles: [], openCloudLinked: true, storageQuantity: 2, isOwner: false,
+    };
+
+    const firstUpdate = component.allocationActionFor(firstUser, -1)();
+    await Promise.resolve();
+    expect(component.userMutationPending(firstUser.uid)).toBe(true);
+    expect(component.userMutationPending(secondUser.uid)).toBe(false);
+    await expect(component.allocationActionFor(firstUser, -1)()).rejects.toThrow();
+
+    await component.allocationActionFor(secondUser, -1)();
+    expect(allocationAction).toHaveBeenCalledTimes(2);
+    expect(component.userMutationPending(secondUser.uid)).toBe(false);
+
+    releaseFirst();
+    await firstUpdate;
+    expect(component.userMutationPending(firstUser.uid)).toBe(false);
+  });
+
   it('allows inviting an admin with no storage', async () => {
     component.email.set('admin@example.com');
     component.inviteQuantity.set(0);
@@ -89,10 +116,10 @@ describe('OpenCloudUsers', () => {
       uid: 'user-1', email: 'user@example.com', roles: ['Billing'], openCloudLinked: true,
       storageQuantity: 0, isOwner: false,
     };
-    component.setRoleSelected(user, 'Billing', false);
-    await component.saveRolesActionFor(user)();
+    await component.toggleRoleActionFor(user, 'Billing')();
 
     expect(rolesAction).toHaveBeenCalledWith({ uid: 'user-1', roles: [] });
+    expect(component.selectedRoles(user)).toEqual([]);
   });
 
   it('uses the same two-letter initials as the account header', () => {
@@ -144,28 +171,64 @@ describe('OpenCloudUsers', () => {
     expect(fixture.nativeElement.querySelector('.usage-actions strong')?.textContent?.trim()).toBe('0 %');
   });
 
-  it('stages role changes and sends them when saved', async () => {
+  it('saves a role change immediately', async () => {
     const user = {
       uid: 'user-1', email: 'user@example.com', roles: [], openCloudLinked: true,
       storageQuantity: 1, isOwner: false,
     };
-    component.setRoleSelected(user, 'Billing', true);
-    expect(component.rolesChanged(user)).toBe(true);
-    await component.saveRolesActionFor(user)();
+    await component.toggleRoleActionFor(user, 'Billing')();
 
     expect(rolesAction).toHaveBeenCalledWith({ uid: 'user-1', roles: ['Billing'] });
+    expect(component.selectedRoles(user)).toEqual(['Billing']);
   });
 
-  it('always shows all editable role chips, including for the owner', () => {
+  it('lets the owner toggle admin and billing while keeping the Owner role locked', async () => {
     const user = {
       uid: 'user-1', email: 'user@example.com', roles: [], openCloudLinked: true,
       storageQuantity: 1, isOwner: false,
     };
-    const owner = { ...user, uid: 'owner-1', isOwner: true, roles: ['Owner', 'Administrator', 'Billing'] };
+    const owner = {
+      ...user, uid: 'owner-1', isOwner: true, roles: ['Owner', 'Administrator', 'Billing'],
+    };
 
     expect(component.roleOptions(user)).toEqual([Role.Administrator, Role.Billing]);
     expect(component.roleOptions(owner)).toEqual([Role.Owner, Role.Administrator, Role.Billing]);
-    expect(component.roleOptionDisabled(owner)).toBe(true);
+    expect(component.roleOptionDisabled(Role.Owner, owner.uid)).toBe(true);
+    expect(component.roleOptionDisabled(Role.Administrator, owner.uid)).toBe(false);
+    expect(component.roleOptionDisabled(Role.Billing, owner.uid)).toBe(false);
+
+    await component.toggleRoleActionFor(owner, Role.Administrator)();
+
+    expect(rolesAction).toHaveBeenCalledWith({ uid: 'owner-1', roles: ['Billing'] });
+    expect(component.selectedRoles(owner)).toEqual(['Owner', 'Billing']);
+  });
+
+  it('renders owner roles as async chips and only disables the Owner chip', () => {
+    fixture.componentRef.setInput('users', [{
+      uid: 'owner-1', email: 'owner@example.com', roles: ['Owner', 'Administrator', 'Billing'],
+      openCloudLinked: true, storageQuantity: 1, isOwner: true,
+    }]);
+    fixture.detectChanges();
+
+    const roleButtons = Array.from(
+      fixture.nativeElement.querySelectorAll('.role-chip-list[role="group"] app-async-button button'),
+    ) as HTMLButtonElement[];
+
+    expect(roleButtons).toHaveLength(3);
+    expect(roleButtons.map((button) => button.disabled)).toEqual([true, false, false]);
+    expect(roleButtons.every((button) => button.hasAttribute('aria-pressed'))).toBe(true);
+  });
+
+  it('does not change selected roles when the update fails', async () => {
+    const user = {
+      uid: 'user-1', email: 'user@example.com', roles: ['Billing'], openCloudLinked: true,
+      storageQuantity: 1, isOwner: false,
+    };
+    rolesAction.mockRejectedValueOnce(new Error('update failed'));
+
+    await expect(component.toggleRoleActionFor(user, 'Billing')()).rejects.toThrow('update failed');
+
+    expect(component.selectedRoles(user)).toEqual(['Billing']);
   });
 
   it('filters users and paginates the matching results', () => {

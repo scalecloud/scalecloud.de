@@ -1,5 +1,5 @@
 import { Component, DestroyRef, booleanAttribute, computed, effect, inject, input, output, signal } from '@angular/core';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 
@@ -9,11 +9,13 @@ type Status = 'idle' | 'loading' | 'success' | 'error';
   selector: 'app-async-button',
   templateUrl: './async-button.html',
   styleUrl: './async-button.scss',
-  imports: [MatButton, MatIcon, MatProgressSpinner],
+  imports: [MatButton, MatIconButton, MatIcon, MatProgressSpinner],
   host: {
     '[attr.data-status]': 'status()',
-    '[attr.data-compact]': 'compact()',
+    '[attr.data-compact]': 'compact() || iconButton()',
     '[attr.data-danger]': 'danger()',
+    '[attr.data-chip]': 'chip() ? "true" : null',
+    '[attr.data-icon-button]': 'iconButton() ? "true" : null',
     '(window:pageshow)': 'onPageShow($event)',
   },
 })
@@ -25,7 +27,10 @@ export class AsyncButton {
   readonly errorLabel = input('Try again');
   readonly icon = input('save');
   readonly svgIcon = input('');
-  readonly appearance = input<'filled' | 'tonal'>('filled');
+  readonly appearance = input<'filled' | 'outlined' | 'tonal'>('filled');
+  readonly iconButton = input(false, { transform: booleanAttribute });
+  readonly chip = input(false, { transform: booleanAttribute });
+  readonly pressed = input<boolean | undefined>(undefined);
   readonly type = input<'button' | 'submit'>('button');
   readonly form = input('');
   readonly compact = input(false, { transform: booleanAttribute });

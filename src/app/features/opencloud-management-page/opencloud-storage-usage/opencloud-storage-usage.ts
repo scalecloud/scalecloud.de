@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { OpenCloudUsagePoint } from '../opencloud-management-model';
@@ -31,6 +31,11 @@ export class OpenCloudStorageUsage {
   readonly decreaseAction = input.required<() => Promise<void>>();
   readonly increaseAction = input.required<() => Promise<void>>();
   readonly assignAction = input.required<() => Promise<void>>();
+  readonly allocationBusy = signal(false);
+
+  readonly decreaseAsyncAction = (): Promise<void> => this.runAllocationAction(this.decreaseAction());
+  readonly increaseAsyncAction = (): Promise<void> => this.runAllocationAction(this.increaseAction());
+  readonly assignAsyncAction = (): Promise<void> => this.runAllocationAction(this.assignAction());
 
   readonly hasUsage = computed(() => this.usedQuantity() > 0 || this.dailyUsage().length > 0);
   readonly usagePercent = computed(() => this.storageQuantity() > 0
@@ -52,4 +57,16 @@ export class OpenCloudStorageUsage {
     const [lastX, lastY] = coordinates.at(-1) ?? [0, 0];
     return { line, area: `${line} L300,48 L0,48 Z`, lastX, lastY };
   });
+
+  private async runAllocationAction(action: () => Promise<void>): Promise<void> {
+    if (this.busy() || this.allocationBusy()) {
+      throw new Error('A storage allocation update is already in progress.');
+    }
+    this.allocationBusy.set(true);
+    try {
+      await action();
+    } finally {
+      this.allocationBusy.set(false);
+    }
+  }
 }

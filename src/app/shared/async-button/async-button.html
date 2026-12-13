@@ -1,25 +1,55 @@
-<button
-  [matButton]="appearance()"
-  [type]="type()"
-  [attr.form]="form() || null"
-  [disabled]="disabled() || locked()"
-  [showProgress]="status() === 'loading'"
-  [attr.aria-busy]="status() === 'loading'"
-  (click)="run($event)"
->
-  <span class="faces">
-    <span class="face">
-      @if (view().svgIcon) {
-        <mat-icon [svgIcon]="view().svgIcon" aria-hidden="true" />
-      } @else {
-        <mat-icon aria-hidden="true">{{ view().icon }}</mat-icon>
-      }
-      <span aria-live="polite" [class.compact-label]="compact()">{{ view().label }}</span>
+@if (iconButton()) {
+  <button
+    matIconButton
+    [type]="type()"
+    [attr.form]="form() || null"
+    [attr.aria-pressed]="pressed() ?? null"
+    [disabled]="disabled() || locked()"
+    [showProgress]="status() === 'loading'"
+    [attr.aria-busy]="status() === 'loading'"
+    (click)="run($event)"
+  >
+    <span class="faces">
+      <span class="face">
+        @if (view().svgIcon) {
+          <mat-icon [svgIcon]="view().svgIcon" aria-hidden="true" />
+        } @else if (view().icon) {
+          <mat-icon aria-hidden="true">{{ view().icon }}</mat-icon>
+        }
+        <span aria-live="polite" [class.compact-label]="compact() || iconButton()">{{ view().label }}</span>
+      </span>
+      <span class="face sizer" aria-hidden="true"><i></i><span [class.compact-label]="compact()">{{ loadingLabel() }}</span></span>
     </span>
-    <span class="face sizer" aria-hidden="true"><i></i><span [class.compact-label]="compact()">{{ loadingLabel() }}</span></span>
-  </span>
-  <span progressIndicator class="busy" aria-hidden="true">
-    <mat-progress-spinner mode="indeterminate" diameter="18" aria-hidden="true" />
-    <span [class.compact-label]="compact()">{{ loadingLabel() }}</span>
-  </span>
-</button>
+    <span progressIndicator class="busy" aria-hidden="true">
+      <mat-progress-spinner mode="indeterminate" diameter="18" aria-hidden="true" />
+      <span [class.compact-label]="compact() || iconButton()">{{ loadingLabel() }}</span>
+    </span>
+  </button>
+} @else {
+  <button
+    [matButton]="appearance()"
+    [type]="type()"
+    [attr.form]="form() || null"
+    [attr.aria-pressed]="pressed() ?? null"
+    [disabled]="disabled() || locked()"
+    [showProgress]="status() === 'loading'"
+    [attr.aria-busy]="status() === 'loading'"
+    (click)="run($event)"
+  >
+    <span class="faces">
+      <span class="face">
+        @if (view().svgIcon) {
+          <mat-icon [svgIcon]="view().svgIcon" aria-hidden="true" />
+        } @else if (view().icon) {
+          <mat-icon aria-hidden="true">{{ view().icon }}</mat-icon>
+        }
+        <span aria-live="polite" [class.compact-label]="compact()">{{ view().label }}</span>
+      </span>
+      <span class="face sizer" aria-hidden="true"><i></i><span [class.compact-label]="compact()">{{ loadingLabel() }}</span></span>
+    </span>
+    <span progressIndicator class="busy" aria-hidden="true">
+      <mat-progress-spinner mode="indeterminate" diameter="18" aria-hidden="true" />
+      <span [class.compact-label]="compact()">{{ loadingLabel() }}</span>
+    </span>
+  </button>
+}
