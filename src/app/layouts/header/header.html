@@ -16,10 +16,8 @@
             Dashboard
           </button>
           <button mat-button [matMenuTriggerFor]="menu">
-            @if (accountInitials; as initials) {
-              <span class="account-avatar" [style.color]="accountAvatarColors.foreground"
-                [style.background-color]="accountAvatarColors.background"
-                [style.border-color]="accountAvatarColors.border">{{ initials }}</span>
+            @if (auth.user(); as user) {
+              <app-user-avatar [identity]="user.displayName || user.email || ''" [uid]="user.uid" />
             } @else {
               <mat-icon>person</mat-icon>
             }

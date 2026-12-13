@@ -113,21 +113,6 @@ button.account-menu-identity[disabled] {
     vertical-align: middle;
 }
 
-.account-avatar {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    flex: 0 0 2.5rem;
-    border: 0.0625rem solid;
-    border-radius: 0.85rem;
-    font-family: 'Space Grotesk', Inter, sans-serif;
-    font-size: 0.95rem;
-    font-weight: 600;
-    line-height: 1;
-}
-
 @media (max-width: 47.9375rem) {
     .desktop-nav {
         display: none;

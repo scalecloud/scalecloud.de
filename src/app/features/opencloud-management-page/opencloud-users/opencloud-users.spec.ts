@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Role } from 'src/app/core/permission-store/roles';
-import { avatarColorsForUid } from 'src/app/shared/avatar-colors';
 import { OpenCloudUsers } from './opencloud-users';
 
 describe('OpenCloudUsers', () => {
@@ -122,13 +121,17 @@ describe('OpenCloudUsers', () => {
     expect(component.selectedRoles(user)).toEqual([]);
   });
 
-  it('uses the same two-letter initials as the account header', () => {
-    expect(component.initial('sembeth@example.com')).toBe('SE');
-    expect(component.initial('mary.jane@example.com')).toBe('MJ');
-  });
+  it('renders the shared avatar component for OpenCloud users', () => {
+    fixture.componentRef.setInput('users', [{
+      uid: 'authentik-user-1',
+      email: 'sembeth@example.com',
+      roles: [],
+      openCloudLinked: true,
+      storageQuantity: 0,
+    }]);
+    fixture.detectChanges();
 
-  it('uses the shared UID-based avatar palette', () => {
-    expect(component.avatarColors('authentik-user-1')).toEqual(avatarColorsForUid('authentik-user-1'));
+    expect(fixture.nativeElement.querySelector('app-user-avatar .user-avatar')?.textContent?.trim()).toBe('SE');
   });
 
   it('renders a 30-day usage graph for a user with history', () => {

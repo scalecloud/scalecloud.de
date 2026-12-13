@@ -7,7 +7,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatCard, MatCardContent, MatCardHeader, MatCardTitle } from '@angular/material/card';
 import { Role, RoleDescriptions } from 'src/app/core/permission-store/roles';
-import { AvatarColors, avatarColorsForUid } from 'src/app/shared/avatar-colors';
+import { UserAvatar } from 'src/app/shared/user-avatar/user-avatar';
 import {
   OpenCloudInviteUserRequest,
   OpenCloudRemoveUserRequest,
@@ -23,7 +23,7 @@ import { AsyncButton } from 'src/app/shared/async-button/async-button';
   templateUrl: './opencloud-users.html',
   styleUrl: './opencloud-users.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIcon, MatPaginator, MatChipListbox, MatChipOption, MatTooltip, MatFormField, MatLabel, MatSuffix, MatInput, MatCard, MatCardContent, MatCardHeader, MatCardTitle, OpenCloudAllocationHeader, OpenCloudStorageUsage, AsyncButton],
+  imports: [MatIcon, MatPaginator, MatChipListbox, MatChipOption, MatTooltip, MatFormField, MatLabel, MatSuffix, MatInput, MatCard, MatCardContent, MatCardHeader, MatCardTitle, OpenCloudAllocationHeader, OpenCloudStorageUsage, AsyncButton, UserAvatar],
 })
 export class OpenCloudUsers {
   readonly users = input.required<OpenCloudUserAllocation[]>();
@@ -188,19 +188,6 @@ export class OpenCloudUsers {
 
   roleDescription(role: string): string {
     return this.roleDescriptions[role as Role] ?? '';
-  }
-
-  initial(email: string): string {
-    const identity = email.trim().split('@')[0] ?? '';
-    const parts = identity.split(/[\s._-]+/).filter(Boolean);
-    if (parts.length === 0) return '?';
-    return parts.length > 1
-      ? `${parts[0][0]}${parts.at(-1)?.[0] ?? ''}`.toUpperCase()
-      : parts[0].slice(0, 2).toUpperCase();
-  }
-
-  avatarColors(uid: string): AvatarColors {
-    return avatarColorsForUid(uid);
   }
 
   roleLabel(role: string): string {

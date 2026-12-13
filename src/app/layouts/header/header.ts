@@ -5,7 +5,7 @@ import { MatIcon } from '@angular/material/icon';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatMenuTrigger, MatMenu, MatMenuItem } from '@angular/material/menu';
 import { Auth } from 'src/app/core/auth/auth';
-import { AvatarColors, avatarColorsForUid } from 'src/app/shared/avatar-colors';
+import { UserAvatar } from 'src/app/shared/user-avatar/user-avatar';
 import { environment } from 'src/environments/environment';
 
 @Component({
@@ -13,30 +13,12 @@ import { environment } from 'src/environments/environment';
     templateUrl: './header.html',
     styleUrl: './header.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [MatToolbar, MatToolbarRow, MatIcon, MatButton, RouterLink, RouterLinkActive, MatMenuTrigger, MatMenu, MatMenuItem]
+    imports: [MatToolbar, MatToolbarRow, MatIcon, MatButton, RouterLink, RouterLinkActive, MatMenuTrigger, MatMenu, MatMenuItem, UserAvatar]
 })
 export class Header {
   readonly auth = inject(Auth);
-  get accountAvatarColors(): AvatarColors {
-    return avatarColorsForUid(this.auth.user()?.uid ?? '');
-  }
   readonly accountSettingsUrl = `${environment.oidc.authentikUrl}/if/user/#/settings;%7B%22page%22:%22page-credentials%22,%22ak-user-settings-mfa-page%22:0%7D`;
   private readonly router = inject(Router);
-
-  get accountInitials(): string {
-    const user = this.auth.user();
-    const identity = (user?.displayName || user?.email || '').trim();
-    const name = identity.includes('@') ? identity.split('@')[0] : identity;
-    const parts = name.split(/[\s._-]+/).filter(Boolean);
-
-    if (parts.length === 0) {
-      return '';
-    }
-
-    return parts.length > 1
-      ? `${parts[0][0]}${parts.at(-1)?.[0] ?? ''}`.toUpperCase()
-      : parts[0].slice(0, 2).toUpperCase();
-  }
 
   login() {
     this.auth.login(this.router.url);

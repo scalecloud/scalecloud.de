@@ -1,0 +1,8 @@
+@if (initials(); as initials) {
+  <span class="user-avatar" [style.color]="colors().foreground"
+    [style.background-color]="colors().background" [style.border-color]="colors().border">
+    {{ initials }}
+  </span>
+} @else {
+  <mat-icon aria-hidden="true">person</mat-icon>
+}

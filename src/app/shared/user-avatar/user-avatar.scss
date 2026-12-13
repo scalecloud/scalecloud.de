@@ -1,0 +1,22 @@
+:host {
+  display: inline-flex;
+  flex: 0 0 2.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.user-avatar {
+  display: inline-flex;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 2.5rem;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 0.0625rem solid;
+  border-radius: 0.85rem;
+  font-family: 'Space Grotesk', Inter, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1;
+}

@@ -4,7 +4,6 @@ import { signal } from '@angular/core';
 import { describe, beforeEach, it, expect, vi } from 'vitest';
 
 import { Header } from './header';
-import { avatarColorsForUid } from 'src/app/shared/avatar-colors';
 import { Auth, AuthUser } from 'src/app/core/auth/auth';
 import { environment } from 'src/environments/environment';
 
@@ -134,8 +133,7 @@ describe('Header', () => {
     fixture.detectChanges();
 
     const compiled: HTMLElement = fixture.nativeElement;
-    expect(compiled.querySelector('.account-avatar')?.textContent?.trim()).toBe('SU');
-    expect(component.accountAvatarColors).toEqual(avatarColorsForUid('user-1'));
+    expect(compiled.querySelector('app-user-avatar .user-avatar')?.textContent?.trim()).toBe('SU');
   });
 
   it('uses email initials when the display name is absent', () => {
@@ -146,8 +144,11 @@ describe('Header', () => {
       displayName: null,
       claims: {},
     });
+    showAsLoggedIn.set(true);
+    resolved.set(true);
+    fixture.detectChanges();
 
-    expect(component.accountInitials).toBe('MJ');
+    expect(fixture.nativeElement.querySelector('app-user-avatar .user-avatar')?.textContent?.trim()).toBe('MJ');
   });
 
   it('shows account identity and a Passkeys & MFA link in the account menu', async () => {

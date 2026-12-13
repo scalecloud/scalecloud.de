@@ -46,9 +46,7 @@
         <mat-card-content>
           <app-opencloud-allocation-header>
             <div allocation-identity class="person-identity">
-              <div class="person-avatar" aria-hidden="true" [style.color]="avatarColors(user.uid).foreground"
-                [style.background-color]="avatarColors(user.uid).background"
-                [style.border-color]="avatarColors(user.uid).border">{{ initial(user.email) }}</div>
+              <app-user-avatar aria-hidden="true" [identity]="user.email" [uid]="user.uid" />
               <div class="person-info">
                 <strong>{{ user.email }}</strong>
               </div>
