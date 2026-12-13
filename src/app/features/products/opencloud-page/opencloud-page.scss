@@ -169,9 +169,26 @@
   height: 2rem;
   flex: 0 0 2rem;
   place-items: center;
-  color: var(--sc-accent-light);
   background: var(--mat-sys-surface-container-high);
   border-radius: 0.35rem;
+}
+
+.allocation-icon.user-allocation-icon {
+  color: var(--sc-opencloud-users);
+}
+
+.allocation-icon.space-allocation-icon {
+  color: var(--sc-opencloud-spaces);
+}
+
+.user-allocation-symbol {
+  --mat-icon-color: var(--sc-opencloud-users);
+  color: var(--sc-opencloud-users);
+}
+
+.space-allocation-symbol {
+  --mat-icon-color: var(--sc-opencloud-spaces);
+  color: var(--sc-opencloud-spaces);
 }
 
 .space-icon {

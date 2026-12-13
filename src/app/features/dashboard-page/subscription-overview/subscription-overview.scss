@@ -41,6 +41,24 @@ mat-divider {
     margin: 0.5rem 1rem;
 }
 
+.user-count-icon {
+    --mat-icon-color: var(--sc-opencloud-users);
+    color: var(--sc-opencloud-users);
+}
+
+.space-count-icon {
+    --mat-icon-color: var(--sc-opencloud-spaces);
+    color: var(--sc-opencloud-spaces);
+}
+
+.user-count-row {
+    --mat-list-list-item-leading-icon-color: var(--sc-opencloud-users);
+}
+
+.space-count-row {
+    --mat-list-list-item-leading-icon-color: var(--sc-opencloud-spaces);
+}
+
 .subscription-actions button {
     flex: 1 1 0;
 }

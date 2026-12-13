@@ -117,6 +117,10 @@ describe('OpenCloudPage', () => {
     expect(component.totalStorage()).toBe(3);
     expect(page.querySelectorAll('.allocation-row')).toHaveLength(3);
     expect(page.querySelector('.allocation-icon .space-icon')).not.toBeNull();
+    expect(page.querySelector('.allocation-icon.user-allocation-icon .user-allocation-symbol')).not.toBeNull();
+    expect(page.querySelector('.allocation-icon.space-allocation-icon .space-icon')).not.toBeNull();
+    expect(page.querySelector('.add-allocation-actions .user-allocation-symbol')).not.toBeNull();
+    expect(page.querySelector('.add-allocation-actions .space-allocation-symbol')).not.toBeNull();
   });
 
   it('updates and removes an allocation independently', async () => {

@@ -122,6 +122,11 @@ mat-icon {
   font-size: 18px;
 }
 
+:host(.opencloud-user-action) mat-icon {
+  --mat-icon-color: var(--sc-opencloud-users);
+  color: var(--sc-opencloud-users);
+}
+
 :host([data-icon-button='true']) mat-icon {
   width: 24px;
   height: 24px;

@@ -36,8 +36,8 @@
   flex: 0 0 2.5rem;
   place-items: center;
   border-radius: 0.5rem;
-  color: #fbbf24;
-  background: rgba(251, 191, 36, 0.12);
+  color: var(--sc-opencloud-spaces);
+  background: var(--mat-sys-surface-container-high);
 }
 
 .space-info {
@@ -75,7 +75,6 @@
 
 .space-card {
   min-width: 0;
-  border-color: rgba(251, 191, 36, 0.45);
 }
 
 .space-identity {

@@ -34,7 +34,9 @@
         <mat-card-content>
           <app-opencloud-allocation-header>
             <div allocation-identity class="space-identity">
-              <div class="space-emblem" aria-hidden="true"><mat-icon>grid_view</mat-icon></div>
+              <div class="space-emblem" aria-hidden="true">
+                <mat-icon style="color: var(--sc-opencloud-spaces)">grid_view</mat-icon>
+              </div>
               <div class="space-info">
                 <strong>{{ space.name }}</strong>
               </div>
@@ -59,7 +61,7 @@
       </mat-card>
     } @empty {
       <div class="empty-state">
-        <mat-icon aria-hidden="true">grid_view</mat-icon>
+        <mat-icon style="color: var(--sc-opencloud-spaces)" aria-hidden="true">grid_view</mat-icon>
         <p>{{ searchQuery() ? 'No spaces match your search' : 'No spaces created yet' }}</p>
       </div>
     }

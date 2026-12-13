@@ -49,7 +49,10 @@
                   <button mat-flat-button class="add-item" type="button"
                     [disabled]="activeTab() === 'spaces' && availableQuantity() < 1"
                     (click)="openForm(activeTab())">
-                    <mat-icon aria-hidden="true">{{ activeTab() === 'users' ? 'person_add' : 'add_box' }}</mat-icon>
+                    <mat-icon aria-hidden="true"
+                      [style.color]="activeTab() === 'users' ? 'var(--sc-opencloud-users)' : 'var(--sc-opencloud-spaces)'">
+                      {{ activeTab() === 'users' ? 'person_add' : 'add_box' }}
+                    </mat-icon>
                     {{ activeTab() === 'users' ? 'Invite a user' : 'Create a space' }}
                   </button>
                 }

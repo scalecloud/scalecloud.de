@@ -29,7 +29,7 @@
       <input matInput type="email" autocomplete="email" required [value]="email()"
         [disabled]="busy()" (input)="email.set($any($event.target).value)">
     </mat-form-field>
-    <app-async-button type="submit" appearance="tonal" [compact]="true" label="Add person to space"
+    <app-async-button class="opencloud-user-action" type="submit" appearance="tonal" [compact]="true" label="Add person to space"
       loadingLabel="Adding member…" successLabel="Member added" errorLabel="Retry addition" icon="person_add"
       [disabled]="busy() || !email().trim()" [action]="submitAddMemberAction" [resetAfter]="0" />
   </form>

@@ -40,11 +40,11 @@ h2 {
 }
 
 .users-segment {
-  background: #a78bfa;
+  background: var(--sc-opencloud-users);
 }
 
 .spaces-segment {
-  background: #fbbf24;
+  background: var(--sc-opencloud-spaces);
 }
 
 .free-segment {
@@ -75,11 +75,11 @@ h2 {
 }
 
 .users-allocation .sc-section-title {
-  color: #a78bfa;
+  color: var(--sc-opencloud-users);
 }
 
 .spaces-allocation .sc-section-title {
-  color: #fbbf24;
+  color: var(--sc-opencloud-spaces);
 }
 
 .usage-total {

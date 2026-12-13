@@ -212,6 +212,7 @@ describe('SubscriptionOverview', () => {
       const spacesItem = Array.from(items).find(el => el.textContent?.includes('Spaces:'));
       expect(usersItem?.textContent).toContain('3');
       expect(spacesItem?.textContent).toContain('2');
+      expect(spacesItem?.querySelector('mat-icon')?.textContent?.trim()).toBe('grid_view');
     });
 
     it('does not render a spaces count for non-OpenCloud subscriptions', () => {
