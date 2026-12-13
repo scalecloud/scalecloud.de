@@ -33,7 +33,7 @@ describe('OpenCloudManagementClient', () => {
     expect(req.request.body).toEqual(request);
     req.flush({
       subscriptionID: 'sub-1', totalQuantity: 1, storageAmount: 1, storageUnit: 'TB',
-      owner: { roles: [] }, users: [], spaces: [],
+      users: [], spaces: [],
     });
   });
 

@@ -52,7 +52,7 @@
               <div class="person-info">
                 <strong>{{ user.email }}</strong>
               </div>
-              @if (!user.isOwner) {
+              @if (!isOwner(user)) {
                 <app-async-button class="remove-user" appearance="tonal" [danger]="true" [compact]="true"
                   [label]="'Remove ' + user.email + ' from subscription'" loadingLabel="Removing user…"
                   successLabel="User removed" errorLabel="Retry removal" icon="person_remove"

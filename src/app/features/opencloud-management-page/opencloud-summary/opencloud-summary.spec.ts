@@ -8,12 +8,11 @@ const overview: OpenCloudOverviewReply = {
   totalQuantity: 8,
   storageAmount: 1,
   storageUnit: 'TB',
-  owner: {
+  users: [{
     uid: 'owner', email: 'owner@example.com', roles: ['Owner', 'Administrator', 'Billing'],
     openCloudLinked: true, storageQuantity: 2,
     dailyUsage: [{ date: '2026-10-01', usedQuantity: 1 }, { date: '2026-10-02', usedQuantity: 1.2 }],
-  },
-  users: [{
+  }, {
     uid: 'user-1', email: 'user@example.com', roles: [], openCloudLinked: true, storageQuantity: 3,
     dailyUsage: [{ date: '2026-10-01', usedQuantity: 0.5 }, { date: '2026-10-02', usedQuantity: 0.6 }],
   }],

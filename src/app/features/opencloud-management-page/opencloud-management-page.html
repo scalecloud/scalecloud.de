@@ -60,7 +60,7 @@
                   <app-opencloud-users [users]="users()" [availableQuantity]="availableQuantity()"
                     [storageAmount]="data.storageAmount" [storageUnit]="data.storageUnit"
                     [searchQuery]="searchQuery()" [showInviteForm]="showForm()" [inviteAction]="inviteUser"
-                    [allocationAction]="updateUserAllocation" [rolesAction]="updateUserRoles"
+                    [allocationAction]="updateUserStorage" [rolesAction]="updateUserRoles"
                     [removeUserAction]="removeUser" />
                 } @else {
                   <app-opencloud-spaces [spaces]="data.spaces" [availableQuantity]="availableQuantity()"

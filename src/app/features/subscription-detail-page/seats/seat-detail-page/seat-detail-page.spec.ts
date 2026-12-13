@@ -1,8 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { describe, beforeEach, afterEach, it, expect, vi } from 'vitest';
-import { of, Subject, throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { SeatDetailPage } from './seat-detail-page';
 import { SeatDetailReply } from '../seats-model';
@@ -45,7 +44,6 @@ function buildMocks() {
     log: { error: vi.fn() },
     snackBar: { error: vi.fn(), info: vi.fn() },
     returnUrl: { openReturnURL: vi.fn() },
-    dialog: { open: vi.fn() },
     route: {
       snapshot: {
         paramMap: { get: vi.fn((key: string) => key === 'subscriptionID' ? 'sub-1' : 'u1') },
@@ -72,7 +70,6 @@ describe('SeatDetailPage', () => {
         { provide: Log, useValue: mocks.log },
         { provide: SnackBar, useValue: mocks.snackBar },
         { provide: ReturnUrl, useValue: mocks.returnUrl },
-        { provide: MatDialog, useValue: mocks.dialog },
         { provide: ActivatedRoute, useValue: mocks.route },
       ],
     }).compileComponents();
@@ -161,44 +158,28 @@ describe('SeatDetailPage', () => {
     expect(component.pendingRoles()).not.toContain(Role.Administrator);
   });
 
-  it('rolls back Owner role when transfer dialog is rejected', async () => {
-    const afterClosedSubject = new Subject<boolean>();
-    mocks.dialog.open.mockReturnValue({
-      afterClosed: () => afterClosedSubject.asObservable(),
-    } as MatDialogRef<unknown>);
-
+  it('does not offer Owner as a role for another user', async () => {
     mocks.seatDetailClient.getSeat.mockReturnValue(
       of(makeReply({ selectedSeat: makeSeat({ roles: [] }) }))
     );
     component.loadSeatDetail();
     await fixture.whenStable();
 
-    component.toggleRoleSelection(Role.Owner); // adds Owner → opens dialog
-    expect(component.pendingRoles()).toContain(Role.Owner);
-
-    afterClosedSubject.next(false); // user clicks "No"
-    afterClosedSubject.complete();
-
+    expect(component.allRoles()).not.toContain(Role.Owner);
+    component.toggleRoleSelection(Role.Owner);
     expect(component.pendingRoles()).not.toContain(Role.Owner);
   });
 
-  it('keeps Owner role when transfer dialog is confirmed', async () => {
-    const afterClosedSubject = new Subject<boolean>();
-    mocks.dialog.open.mockReturnValue({
-      afterClosed: () => afterClosedSubject.asObservable(),
-    } as MatDialogRef<unknown>);
-
+  it('shows Owner as a locked role for the subscription creator', async () => {
     mocks.seatDetailClient.getSeat.mockReturnValue(
-      of(makeReply({ selectedSeat: makeSeat({ roles: [] }) }))
+      of(makeReply({ selectedSeat: makeSeat({ roles: [Role.Owner, Role.Administrator] }) }))
     );
     component.loadSeatDetail();
     await fixture.whenStable();
 
+    expect(component.allRoles()).toContain(Role.Owner);
     component.toggleRoleSelection(Role.Owner);
-    afterClosedSubject.next(true);
-    afterClosedSubject.complete();
-
-    expect(component.pendingRoles()).toContain(Role.Owner);
+    expect(component.pendingRoles()).toEqual([Role.Owner, Role.Administrator]);
   });
 
   // ── rolesChanged / canUpdate ────────────────────────────────────────────────
@@ -247,37 +228,6 @@ describe('SeatDetailPage', () => {
     component.loadSeatDetail();
     await fixture.whenStable();
     expect(component.canDelete()).toBe(false);
-  });
-
-  // ── shouldOwnerBeDisabled ───────────────────────────────────────────────────
-  it('owner chip is enabled when I am owner and selected is not owner', async () => {
-    component.loadSeatDetail();
-    await fixture.whenStable();
-    expect(component.shouldOwnerBeDisabled(Role.Owner)).toBe(false);
-  });
-
-  it('owner chip is disabled when I am not owner', async () => {
-    mocks.seatDetailClient.getSeat.mockReturnValue(
-      of(makeReply({ mySeat: makeSeat({ uid: 'me', roles: [Role.Administrator] }) }))
-    );
-    component.loadSeatDetail();
-    await fixture.whenStable();
-    expect(component.shouldOwnerBeDisabled(Role.Owner)).toBe(true);
-  });
-
-  it('owner chip is disabled when selected seat is already owner', async () => {
-    mocks.seatDetailClient.getSeat.mockReturnValue(
-      of(makeReply({ selectedSeat: makeSeat({ roles: [Role.Owner] }) }))
-    );
-    component.loadSeatDetail();
-    await fixture.whenStable();
-    expect(component.shouldOwnerBeDisabled(Role.Owner)).toBe(true);
-  });
-
-  it('non-owner roles are never disabled by shouldOwnerBeDisabled', async () => {
-    component.loadSeatDetail();
-    await fixture.whenStable();
-    expect(component.shouldOwnerBeDisabled(Role.Administrator)).toBe(false);
   });
 
   // ── updateSeat ──────────────────────────────────────────────────────────────

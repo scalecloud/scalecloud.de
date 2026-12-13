@@ -47,9 +47,9 @@ describe('OpenCloudUsers', () => {
   });
 
   it('allows reducing an assigned user to zero storage', async () => {
-    const user = { uid: 'user-1', email: 'user@example.com', roles: [], openCloudLinked: true, storageQuantity: 1, isOwner: false };
+    const user = { uid: 'user-1', email: 'user@example.com', roles: [], openCloudLinked: true, storageQuantity: 1 };
     await component.allocationActionFor(user, -1)();
-    expect(allocationAction).toHaveBeenCalledWith({ uid: 'user-1', storageQuantity: 0, isOwner: false });
+    expect(allocationAction).toHaveBeenCalledWith({ uid: 'user-1', storageQuantity: 0 });
   });
 
   it('allows mutations for different users concurrently while locking the same user', async () => {
@@ -58,10 +58,10 @@ describe('OpenCloudUsers', () => {
       releaseFirst = resolve;
     }));
     const firstUser = {
-      uid: 'user-1', email: 'one@example.com', roles: [], openCloudLinked: true, storageQuantity: 2, isOwner: false,
+      uid: 'user-1', email: 'one@example.com', roles: [], openCloudLinked: true, storageQuantity: 2,
     };
     const secondUser = {
-      uid: 'user-2', email: 'two@example.com', roles: [], openCloudLinked: true, storageQuantity: 2, isOwner: false,
+      uid: 'user-2', email: 'two@example.com', roles: [], openCloudLinked: true, storageQuantity: 2,
     };
 
     const firstUpdate = component.allocationActionFor(firstUser, -1)();
@@ -114,7 +114,7 @@ describe('OpenCloudUsers', () => {
   it('allows clearing all OpenCloud roles', async () => {
     const user = {
       uid: 'user-1', email: 'user@example.com', roles: ['Billing'], openCloudLinked: true,
-      storageQuantity: 0, isOwner: false,
+      storageQuantity: 0,
     };
     await component.toggleRoleActionFor(user, 'Billing')();
 
@@ -143,7 +143,6 @@ describe('OpenCloudUsers', () => {
         { date: '2026-10-01', usedQuantity: 0.4 },
         { date: '2026-10-02', usedQuantity: 0.5 },
       ],
-      isOwner: false,
     }]);
     fixture.detectChanges();
 
@@ -159,7 +158,6 @@ describe('OpenCloudUsers', () => {
       roles: [],
       openCloudLinked: true,
       storageQuantity: 2,
-      isOwner: false,
     }]);
     fixture.detectChanges();
 
@@ -174,7 +172,7 @@ describe('OpenCloudUsers', () => {
   it('saves a role change immediately', async () => {
     const user = {
       uid: 'user-1', email: 'user@example.com', roles: [], openCloudLinked: true,
-      storageQuantity: 1, isOwner: false,
+      storageQuantity: 1,
     };
     await component.toggleRoleActionFor(user, 'Billing')();
 
@@ -185,11 +183,9 @@ describe('OpenCloudUsers', () => {
   it('lets the owner toggle admin and billing while keeping the Owner role locked', async () => {
     const user = {
       uid: 'user-1', email: 'user@example.com', roles: [], openCloudLinked: true,
-      storageQuantity: 1, isOwner: false,
+      storageQuantity: 1,
     };
-    const owner = {
-      ...user, uid: 'owner-1', isOwner: true, roles: ['Owner', 'Administrator', 'Billing'],
-    };
+    const owner = { ...user, uid: 'owner-1', roles: ['Owner', 'Administrator', 'Billing'] };
 
     expect(component.roleOptions(user)).toEqual([Role.Administrator, Role.Billing]);
     expect(component.roleOptions(owner)).toEqual([Role.Owner, Role.Administrator, Role.Billing]);
@@ -206,7 +202,7 @@ describe('OpenCloudUsers', () => {
   it('renders owner roles as async chips and only disables the Owner chip', () => {
     fixture.componentRef.setInput('users', [{
       uid: 'owner-1', email: 'owner@example.com', roles: ['Owner', 'Administrator', 'Billing'],
-      openCloudLinked: true, storageQuantity: 1, isOwner: true,
+      openCloudLinked: true, storageQuantity: 1,
     }]);
     fixture.detectChanges();
 
@@ -222,7 +218,7 @@ describe('OpenCloudUsers', () => {
   it('does not change selected roles when the update fails', async () => {
     const user = {
       uid: 'user-1', email: 'user@example.com', roles: ['Billing'], openCloudLinked: true,
-      storageQuantity: 1, isOwner: false,
+      storageQuantity: 1,
     };
     rolesAction.mockRejectedValueOnce(new Error('update failed'));
 
@@ -238,7 +234,6 @@ describe('OpenCloudUsers', () => {
       roles: [],
       openCloudLinked: true,
       storageQuantity: 1,
-      isOwner: false,
     })));
     fixture.detectChanges();
 

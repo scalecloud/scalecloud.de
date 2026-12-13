@@ -3,16 +3,6 @@ export interface OpenCloudUsagePoint {
   usedQuantity: number;
 }
 
-export interface OpenCloudOwnerAllocation {
-  uid: string;
-  email: string;
-  roles: string[];
-  openCloudLinked: boolean;
-  storageQuantity: number;
-  usedQuantity?: number;
-  dailyUsage?: OpenCloudUsagePoint[];
-}
-
 export interface OpenCloudUserAllocation {
   uid: string;
   email: string;
@@ -21,10 +11,6 @@ export interface OpenCloudUserAllocation {
   storageQuantity: number;
   usedQuantity?: number;
   dailyUsage?: OpenCloudUsagePoint[];
-}
-
-export interface OpenCloudPersonAllocation extends OpenCloudUserAllocation {
-  isOwner: boolean;
 }
 
 export interface OpenCloudSpaceAllocation {
@@ -50,18 +36,12 @@ export interface OpenCloudOverviewRequest {
   subscriptionID: string;
 }
 
-export interface OpenCloudUpdateOwnerStorageRequest {
-  subscriptionID: string;
-  storageQuantity: number;
-}
-
 export interface OpenCloudOverviewReply {
   subscriptionID: string;
   customName?: string;
   totalQuantity: number;
   storageAmount: number;
   storageUnit: string;
-  owner: OpenCloudOwnerAllocation;
   users: OpenCloudUserAllocation[];
   spaces: OpenCloudSpaceAllocation[];
 }

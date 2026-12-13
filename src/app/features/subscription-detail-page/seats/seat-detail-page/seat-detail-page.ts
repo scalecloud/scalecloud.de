@@ -15,8 +15,6 @@ import {
   SeatDetailRequest,
   UpdateSeatDetailRequest,
 } from '../seats-model';
-import { MatDialog } from '@angular/material/dialog';
-import { ConfirmOwnerTransfer } from './confirm-owner-transfer/confirm-owner-transfer';
 import {
   MatCard,
   MatCardHeader,
@@ -70,7 +68,6 @@ export class SeatDetailPage implements OnInit {
   private readonly seatDetail = inject(SeatDetailClient);
   private readonly returnUrl = inject(ReturnUrl);
   private readonly route = inject(ActivatedRoute);
-  private readonly dialog = inject(MatDialog);
 
   // ── State ─────────────────────────────────────────────────────────────────
   readonly loading = signal(false);
@@ -88,8 +85,15 @@ export class SeatDetailPage implements OnInit {
   );
 
   // ── Derived ───────────────────────────────────────────────────────────────
-  readonly allRoles = Object.values(Role);
+  readonly Role = Role;
+  readonly allRoles = computed(() => {
+    const roles = Object.values(Role);
+    return this.isSelectedOwner() ? roles : roles.filter((role) => role !== Role.Owner);
+  });
   readonly roleDescriptions = RoleDescriptions;
+  readonly isSelectedOwner = computed(() =>
+    this.seatDetailReply()?.selectedSeat?.roles.includes(Role.Owner) ?? false,
+  );
 
   readonly rolesChanged = computed(() => {
     const original = this.seatDetailReply()?.selectedSeat?.roles ?? [];
@@ -105,10 +109,6 @@ export class SeatDetailPage implements OnInit {
     () => !this.loading() && !this.saving() && this.amIAdministrator() && !this.isSelectedOwner()
   );
 
-  readonly isOwnerToggleDisabled = computed(
-    () => !this.amIOwner() || this.isSelectedOwner()
-  );
-
   // ── Lifecycle ─────────────────────────────────────────────────────────────
   ngOnInit(): void {
     this.loadSeatDetail();
@@ -116,34 +116,12 @@ export class SeatDetailPage implements OnInit {
 
   // ── Role management ───────────────────────────────────────────────────────
   toggleRoleSelection(role: Role): void {
+    if (role === Role.Owner || this.saving()) return;
     const current = this.pendingRoles();
     const hasRole = current.includes(role);
-
     this.pendingRoles.set(
       hasRole ? current.filter((r) => r !== role) : [...current, role]
     );
-
-    // If the Owner role was just added, confirm the transfer.
-    if (role === Role.Owner && !hasRole) {
-      this.confirmOwnerTransfer(role);
-    }
-  }
-
-  private confirmOwnerTransfer(role: Role): void {
-    const dialogRef = this.dialog.open(ConfirmOwnerTransfer, {
-      data: { email: this.seatDetailReply()?.selectedSeat?.email },
-    });
-
-    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-      if (!confirmed) {
-        // Roll back — remove Owner from pending roles.
-        this.pendingRoles.update((roles) => roles.filter((r) => r !== role));
-      }
-    });
-  }
-
-  shouldOwnerBeDisabled(role: Role): boolean {
-    return role === Role.Owner && this.isOwnerToggleDisabled();
   }
 
   // ── Data loading ──────────────────────────────────────────────────────────
@@ -258,14 +236,6 @@ export class SeatDetailPage implements OnInit {
   }
 
   // ── Seat helpers ──────────────────────────────────────────────────────────
-  isSelectedOwner(): boolean {
-    return this.seatDetailReply()?.selectedSeat?.roles.includes(Role.Owner) ?? false;
-  }
-
-  amIOwner(): boolean {
-    return this.seatDetailReply()?.mySeat?.roles?.includes(Role.Owner) ?? false;
-  }
-
   amIAdministrator(): boolean {
     return this.seatDetailReply()?.mySeat?.roles?.includes(Role.Administrator) ?? false;
   }

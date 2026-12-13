@@ -10,8 +10,8 @@ import { Role, RoleDescriptions } from 'src/app/core/permission-store/roles';
 import { AvatarColors, avatarColorsForUid } from 'src/app/shared/avatar-colors';
 import {
   OpenCloudInviteUserRequest,
-  OpenCloudPersonAllocation,
   OpenCloudRemoveUserRequest,
+  OpenCloudUserAllocation,
   OpenCloudUpdateUserRolesRequest,
 } from '../opencloud-management-model';
 import { OpenCloudAllocationHeader } from '../opencloud-allocation-header/opencloud-allocation-header';
@@ -26,14 +26,14 @@ import { AsyncButton } from 'src/app/shared/async-button/async-button';
   imports: [MatIcon, MatPaginator, MatChipListbox, MatChipOption, MatTooltip, MatFormField, MatLabel, MatSuffix, MatInput, MatCard, MatCardContent, MatCardHeader, MatCardTitle, OpenCloudAllocationHeader, OpenCloudStorageUsage, AsyncButton],
 })
 export class OpenCloudUsers {
-  readonly users = input.required<OpenCloudPersonAllocation[]>();
+  readonly users = input.required<OpenCloudUserAllocation[]>();
   readonly searchQuery = input('');
   readonly availableQuantity = input.required<number>();
   readonly storageAmount = input.required<number>();
   readonly storageUnit = input.required<string>();
   readonly showInviteForm = input(false);
   readonly inviteAction = input.required<(request: Omit<OpenCloudInviteUserRequest, 'subscriptionID'>) => Promise<void>>();
-  readonly allocationAction = input.required<(request: { uid: string; storageQuantity: number; isOwner: boolean }) => Promise<void>>();
+  readonly allocationAction = input.required<(request: { uid: string; storageQuantity: number }) => Promise<void>>();
   readonly rolesAction = input.required<(request: Omit<OpenCloudUpdateUserRolesRequest, 'subscriptionID'>) => Promise<void>>();
   readonly removeUserAction = input.required<(request: Omit<OpenCloudRemoveUserRequest, 'subscriptionID'>) => Promise<void>>();
   readonly email = signal('');
@@ -93,39 +93,43 @@ export class OpenCloudUsers {
     }
   }
 
-  allocationActionFor(user: OpenCloudPersonAllocation, change: number): () => Promise<void> {
+  allocationActionFor(user: OpenCloudUserAllocation, change: number): () => Promise<void> {
     return () => this.withUserMutation(user.uid, async () => {
       const next = user.storageQuantity + change;
       if (next < 0 || next > user.storageQuantity + this.availableQuantity()) {
         throw new Error('Storage allocation is outside the available range.');
       }
-      await this.allocationAction()({ uid: user.uid, storageQuantity: next, isOwner: user.isOwner });
+      await this.allocationAction()({ uid: user.uid, storageQuantity: next });
     });
   }
 
-  assignFirstUnitActionFor(user: OpenCloudPersonAllocation): () => Promise<void> {
+  assignFirstUnitActionFor(user: OpenCloudUserAllocation): () => Promise<void> {
     return () => this.withUserMutation(user.uid, async () => {
       if (user.storageQuantity === 0 && this.availableQuantity() >= 1) {
-        await this.allocationAction()({ uid: user.uid, storageQuantity: 1, isOwner: user.isOwner });
+        await this.allocationAction()({ uid: user.uid, storageQuantity: 1 });
       } else {
         throw new Error('No storage unit is available to assign.');
       }
     });
   }
 
-  roleOptions(user: OpenCloudPersonAllocation): string[] {
-    return user.isOwner ? [Role.Owner, ...this.editableRoles] : this.editableRoles;
+  roleOptions(user: OpenCloudUserAllocation): string[] {
+    return this.isOwner(user) ? [Role.Owner, ...this.editableRoles] : this.editableRoles;
   }
 
-  selectedRoles(user: OpenCloudPersonAllocation): string[] {
+  selectedRoles(user: OpenCloudUserAllocation): string[] {
     return this.pendingRoles()[user.uid] ?? user.roles;
+  }
+
+  isOwner(user: OpenCloudUserAllocation): boolean {
+    return user.roles.includes(Role.Owner);
   }
 
   roleOptionDisabled(role: string, userID: string): boolean {
     return role === Role.Owner || this.userMutationPending(userID);
   }
 
-  toggleRoleActionFor(user: OpenCloudPersonAllocation, role: string): () => Promise<void> {
+  toggleRoleActionFor(user: OpenCloudUserAllocation, role: string): () => Promise<void> {
     return () => this.withUserMutation(user.uid, async () => {
       if (role === Role.Owner || !this.editableRoles.includes(role as Role)) {
         throw new Error('This role cannot be changed.');
@@ -139,7 +143,7 @@ export class OpenCloudUsers {
       else selectedRoles.add(role);
 
       const nextRoles = this.editableRoles.filter((editableRole) => selectedRoles.has(editableRole));
-      const nextDisplayRoles = user.isOwner ? [Role.Owner, ...nextRoles] : nextRoles;
+      const nextDisplayRoles = this.isOwner(user) ? [Role.Owner, ...nextRoles] : nextRoles;
       await this.rolesAction()({ uid: user.uid, roles: nextRoles });
       this.pendingRoles.update((roles) => ({ ...roles, [user.uid]: nextDisplayRoles }));
     });
@@ -158,7 +162,7 @@ export class OpenCloudUsers {
       && (Math.min(this.inviteQuantity(), this.availableQuantity()) > 0 || this.inviteRoles().length > 0);
   }
 
-  removeUserActionFor(user: OpenCloudPersonAllocation): () => Promise<void> {
+  removeUserActionFor(user: OpenCloudUserAllocation): () => Promise<void> {
     return () => this.withUserMutation(user.uid, () => this.removeUserAction()({ uid: user.uid }));
   }
 

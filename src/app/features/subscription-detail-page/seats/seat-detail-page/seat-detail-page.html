@@ -25,10 +25,10 @@
   <mat-card-content>
     <mat-label>Select roles:</mat-label>
     <mat-chip-listbox multiple class="mat-mdc-chip-set-stacked">
-      @for (role of allRoles; track role) {
+      @for (role of allRoles(); track role) {
         <mat-chip-option
           [selected]="pendingRoles().includes(role)"
-          [disabled]="shouldOwnerBeDisabled(role)"
+          [disabled]="saving() || role === Role.Owner"
           (click)="toggleRoleSelection(role)"
           [matTooltip]="roleDescriptions[role]"
           (keydown)="handleKeyDown($event, role)"

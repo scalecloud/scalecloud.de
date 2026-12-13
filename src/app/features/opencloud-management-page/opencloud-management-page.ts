@@ -82,25 +82,12 @@ export class OpenCloudManagementPage implements OnInit {
   readonly users = computed(() => {
     const data = this.overview();
     if (!data) return [];
-    return [
-      {
-        uid: data.owner.uid || data.owner.email,
-        email: data.owner.email,
-        roles: data.owner.roles,
-        openCloudLinked: data.owner.openCloudLinked,
-        storageQuantity: data.owner.storageQuantity,
-        usedQuantity: data.owner.usedQuantity ?? 0,
-        dailyUsage: data.owner.dailyUsage ?? [],
-        isOwner: true,
-      },
-      ...data.users.map((user) => ({ ...user, isOwner: false })),
-    ];
+    return data.users.map((user) => ({ ...user, uid: user.uid || user.email }));
   });
   readonly availableQuantity = computed(() => {
     const data = this.overview();
     if (!data) return 0;
-    const allocated = data.owner.storageQuantity
-      + data.users.reduce((total, user) => total + user.storageQuantity, 0)
+    const allocated = data.users.reduce((total, user) => total + user.storageQuantity, 0)
       + data.spaces.reduce((total, space) => total + space.storageQuantity, 0);
     return Math.max(0, data.totalQuantity - allocated);
   });
@@ -154,19 +141,6 @@ export class OpenCloudManagementPage implements OnInit {
     this.mutate(
       () => this.client.removeUser({ ...request, subscriptionID: this.subscriptionID() }),
       'User removed from subscription.',
-    );
-
-  readonly updateUserAllocation = (request: { uid: string; storageQuantity: number; isOwner: boolean }): Promise<void> => {
-    if (request.isOwner) {
-      return this.updateOwnerStorage(request.storageQuantity);
-    }
-    return this.updateUserStorage(request);
-  };
-
-  readonly updateOwnerStorage = (storageQuantity: number): Promise<void> =>
-    this.mutate(
-      () => this.client.updateOwnerStorage({ storageQuantity, subscriptionID: this.subscriptionID() }),
-      'Personal storage updated.',
     );
 
   readonly createSpace = (request: Omit<OpenCloudCreateSpaceRequest, 'subscriptionID'>): Promise<void> =>

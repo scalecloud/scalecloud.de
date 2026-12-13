@@ -11,7 +11,6 @@ import {
   OpenCloudOverviewRequest,
   OpenCloudRemoveSpaceMemberRequest,
   OpenCloudUpdateSpaceStorageRequest,
-  OpenCloudUpdateOwnerStorageRequest,
   OpenCloudUpdateUserRolesRequest,
   OpenCloudUpdateUserStorageRequest,
   OpenCloudRemoveUserRequest,
@@ -41,10 +40,6 @@ export class OpenCloudManagementClient {
 
   removeUser(request: OpenCloudRemoveUserRequest): Observable<unknown> {
     return this.http.post(`${this.baseUrl}/remove-user`, request);
-  }
-
-  updateOwnerStorage(request: OpenCloudUpdateOwnerStorageRequest): Observable<unknown> {
-    return this.http.post(`${this.baseUrl}/update-owner-storage`, request);
   }
 
   createSpace(request: OpenCloudCreateSpaceRequest): Observable<unknown> {
