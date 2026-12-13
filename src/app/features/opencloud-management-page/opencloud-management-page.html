@@ -19,7 +19,7 @@
         <mat-tab label="Storage allocation">
           <ng-template matTabContent>
             <div class="tab-content storage-tab-content">
-              <app-opencloud-summary [overview]="data" (manageTotal)="openBillingPortal()" />
+              <app-opencloud-summary [overview]="data" [manageTotalAction]="openBillingPortal" />
 
               <div class="resource-tabs">
                 <nav mat-tab-nav-bar [tabPanel]="tabPanel" aria-label="Storage allocation resources">
@@ -59,15 +59,15 @@
                 @if (activeTab() === 'users') {
                   <app-opencloud-users [users]="users()" [availableQuantity]="availableQuantity()"
                     [storageAmount]="data.storageAmount" [storageUnit]="data.storageUnit" [busy]="busy()"
-                    [searchQuery]="searchQuery()" [showInviteForm]="showForm()" (invite)="inviteUser($event)"
-                    (quantityChange)="updateUserAllocation($event)" (rolesChange)="updateUserRoles($event)"
-                    (removeUser)="removeUser($event)" />
+                    [searchQuery]="searchQuery()" [showInviteForm]="showForm()" [inviteAction]="inviteUser"
+                    [allocationAction]="updateUserAllocation" [rolesAction]="updateUserRoles"
+                    [removeUserAction]="removeUser" />
                 } @else {
                   <app-opencloud-spaces [spaces]="data.spaces" [availableQuantity]="availableQuantity()"
                     [storageAmount]="data.storageAmount" [storageUnit]="data.storageUnit" [busy]="busy()"
-                    [searchQuery]="searchQuery()" [showCreateForm]="showForm()" (create)="createSpace($event)"
-                    (quantityChange)="updateSpaceStorage($event)" (addMember)="addSpaceMember($event)"
-                    (removeMember)="removeSpaceMember($event)" (deleteSpace)="deleteSpace($event)" />
+                    [searchQuery]="searchQuery()" [showCreateForm]="showForm()" [createAction]="createSpace"
+                    [allocationAction]="updateSpaceStorage" [addMemberAction]="addSpaceMember"
+                    [removeMemberAction]="removeSpaceMember" [deleteSpaceAction]="deleteSpace" />
                 }
               </mat-tab-nav-panel>
             </div>

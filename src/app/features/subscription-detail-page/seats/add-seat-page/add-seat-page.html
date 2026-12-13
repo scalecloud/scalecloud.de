@@ -39,17 +39,8 @@
     </mat-chip-listbox>
   </mat-card-content>
   <mat-card-actions>
-    <button
-      mat-stroked-button 
-      (click)="addSeat()"
-      [disabled]="isSubmitting()"
-      aria-label="Send invitation"
-    >
-      @if (isSubmitting()) {
-        <mat-spinner diameter="18" />
-      } @else {
-        Invite
-      }
-    </button>
+    <app-async-button appearance="tonal" label="Invite" loadingLabel="Sending invitation…"
+      successLabel="Invitation sent" errorLabel="Retry invitation" icon="person_add"
+      [disabled]="isEmailInvalid()" [action]="addSeat" [resetAfter]="0" />
   </mat-card-actions>
 </mat-card>

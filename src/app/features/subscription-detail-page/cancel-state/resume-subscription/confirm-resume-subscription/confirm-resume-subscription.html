@@ -2,6 +2,8 @@
     <p>Are you sure you want to resume your subscription?</p>
 </mat-dialog-content>
 <mat-dialog-actions align="center">
-    <button mat-stroked-button color="primary" [mat-dialog-close]="true">Resume Subscription</button>
+    <app-async-button appearance="tonal" label="Resume Subscription" loadingLabel="Resuming subscription…"
+        successLabel="Subscription resumed" errorLabel="Retry resume" icon="replay"
+        [action]="confirm" [resetAfter]="0" />
     <button mat-stroked-button mat-dialog-close>Cancel</button>
 </mat-dialog-actions>

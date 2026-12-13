@@ -13,6 +13,7 @@ import { LoadingFailed } from '../../shared/loading-failed/loading-failed';
 import { Log } from 'src/app/core/logging/log';
 import { SubscriptionNavigationClient } from 'src/app/core/subscription-navigation/subscription-navigation-client';
 import { SnackBar } from 'src/app/core/snackbar/snack-bar';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -68,22 +69,21 @@ export class DashboardPage implements OnInit {
     });
   }
 
-  updateSubscriptionCustomName(request: { subscriptionID: string; customName: string }): void {
+  readonly updateSubscriptionCustomName = async (request: { subscriptionID: string; customName: string }): Promise<void> => {
     const subscription = this.reply().find((item) => item.id === request.subscriptionID);
-    if (!subscription?.canEditCustomName) return;
-    this.subscriptionNavigation.updateCustomName(request).subscribe({
-      next: () => {
-        this.reply.update((subscriptions) => subscriptions.map((subscription) =>
-          subscription.id === request.subscriptionID
-            ? { ...subscription, customName: request.customName.trim() }
-            : subscription,
-        ));
-        this.snackBar.info('Custom subscription name updated.');
-      },
-      error: (error: unknown) => {
-        this.log.error('Could not update custom subscription name', error);
-        this.snackBar.error('Could not update the custom subscription name. Please try again.');
-      },
-    });
-  }
+    if (!subscription?.canEditCustomName) throw new Error('Custom subscription name cannot be updated.');
+    try {
+      await firstValueFrom(this.subscriptionNavigation.updateCustomName(request));
+      this.reply.update((subscriptions) => subscriptions.map((subscription) =>
+        subscription.id === request.subscriptionID
+          ? { ...subscription, customName: request.customName.trim() }
+          : subscription,
+      ));
+      this.snackBar.info('Custom subscription name updated.');
+    } catch (error: unknown) {
+      this.log.error('Could not update custom subscription name', error);
+      this.snackBar.error('Could not update the custom subscription name. Please try again.');
+      throw error;
+    }
+  };
 }

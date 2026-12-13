@@ -30,6 +30,12 @@ button {
   background-repeat: no-repeat;
 }
 
+:host([data-compact='true']) button {
+  min-width: 40px;
+  width: 40px;
+  padding-inline: 0;
+}
+
 mat-progress-spinner {
   @include mat.progress-spinner-overrides((active-indicator-color: currentColor));
 }
@@ -59,6 +65,27 @@ mat-progress-spinner {
   width: 18px;
 }
 
+.compact-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:host([data-compact='true']) .sizer {
+  display: none;
+}
+
+:host([data-compact='true']) .face,
+:host([data-compact='true']) .busy {
+  gap: 0;
+}
+
 mat-icon {
   width: 18px;
   height: 18px;
@@ -80,6 +107,16 @@ mat-icon {
 
 :host([data-status='error']) button {
   @include colors(var(--mat-sys-error), var(--mat-sys-on-error));
+}
+
+:host([data-danger='true'][data-status='idle']) button,
+:host([data-danger='true'][data-status='loading']) button {
+  @include mat.button-overrides((
+    tonal-container-color: var(--mat-sys-error-container),
+    tonal-label-text-color: var(--mat-sys-on-error-container),
+    tonal-disabled-container-color: var(--mat-sys-error-container),
+    tonal-disabled-label-text-color: var(--mat-sys-on-error-container),
+  ));
 }
 
 :host([data-status='loading']) {

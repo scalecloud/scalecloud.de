@@ -1,11 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { By } from '@angular/platform-browser';
 import { describe, beforeEach, it, expect, vi } from 'vitest';
 
 import { ConfirmCancelSubscription } from './confirm-cancel-subscription';
 
 const mockDialogRef = { close: vi.fn() };
+const confirmAction = vi.fn().mockResolvedValue(undefined);
 
 describe('ConfirmCancelSubscription', () => {
   let component: ConfirmCancelSubscription;
@@ -18,6 +19,7 @@ describe('ConfirmCancelSubscription', () => {
       imports: [ConfirmCancelSubscription],
       providers: [
         { provide: MatDialogRef, useValue: mockDialogRef },
+        { provide: MAT_DIALOG_DATA, useValue: confirmAction },
       ],
     }).compileComponents();
 
@@ -45,15 +47,16 @@ describe('ConfirmCancelSubscription', () => {
 
   describe('Cancel Subscription button', () => {
     it('closes the dialog with true when clicked', async () => {
-      const button = fixture.debugElement.query(By.css('[data-testid="confirm-cancel-btn"]'));
+      const button = fixture.debugElement.query(By.css('[data-testid="confirm-cancel-btn"] button'));
       button.nativeElement.click();
       await fixture.whenStable();
       expect(mockDialogRef.close).toHaveBeenCalledWith(true);
     });
 
     it('has the correct label', () => {
-      const button = fixture.debugElement.query(By.css('[data-testid="confirm-cancel-btn"]'));
-      expect(button.nativeElement.textContent.trim()).toBe('Cancel Subscription');
+      const button = fixture.debugElement.query(By.css('[data-testid="confirm-cancel-btn"] button'));
+      expect(button.nativeElement.querySelector('[aria-live="polite"]')?.textContent.trim())
+        .toBe('Cancel Subscription');
     });
   });
 

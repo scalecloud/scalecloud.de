@@ -21,13 +21,15 @@ import { PermissionStore } from 'src/app/core/permission-store/permission-store'
 import { SubscriptionDetailCardClient } from './subscription-detail-card-client';
 import { SubscriptionStatusChip } from '../../../shared/subscription-status-chip/subscription-status-chip';
 import { SubscriptionNavigationClient } from '../../../core/subscription-navigation/subscription-navigation-client';
+import { AsyncButton } from '../../../shared/async-button/async-button';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
     selector: 'app-subscription-detail-card',
     templateUrl: './subscription-detail-card.html',
     styleUrls: ['./subscription-detail-card.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [MatCard, MatProgressBar, MatCardHeader, MatCardTitle, NgxSkeletonLoaderComponent, MatCardSubtitle, MatDivider, MatCardContent, MatList, MatListItem, MatListItemIcon, MatTooltip, MatIcon, MatIconButton, MatFormField, MatLabel, MatInput, CancelState, LoadingFailed, CurrencyPipe, DatePipe, SubscriptionStatusChip]
+    imports: [MatCard, MatProgressBar, MatCardHeader, MatCardTitle, NgxSkeletonLoaderComponent, MatCardSubtitle, MatDivider, MatCardContent, MatList, MatListItem, MatListItemIcon, MatTooltip, MatIcon, MatIconButton, MatFormField, MatLabel, MatInput, CancelState, LoadingFailed, CurrencyPipe, DatePipe, SubscriptionStatusChip, AsyncButton]
 })
 export class SubscriptionDetailCard implements OnInit {
   private readonly permissionStore = inject(PermissionStore);
@@ -138,29 +140,29 @@ export class SubscriptionDetailCard implements OnInit {
     this.editingCustomName.set(false);
   }
 
-  saveCustomName(event: Event): void {
-    event.preventDefault();
-    if (!this.canEditCustomName() || this.savingCustomName()) return;
+  readonly saveCustomName = async (): Promise<void> => {
+    if (!this.canEditCustomName() || this.savingCustomName()) {
+      throw new Error('Custom subscription name cannot be updated.');
+    }
 
     const customName = this.customNameDraft();
     this.savingCustomName.set(true);
-    this.subscriptionNavigation.updateCustomName({
-      subscriptionID: this.getSubscriptionID(),
-      customName,
-    }).subscribe({
-      next: () => {
-        this.reply.update(reply => reply ? { ...reply, customName: customName.trim() } : reply);
-        this.editingCustomName.set(false);
-        this.savingCustomName.set(false);
-        this.snackBar.info('Custom subscription name updated.');
-      },
-      error: (error: unknown) => {
-        this.savingCustomName.set(false);
-        this.log.error('Could not update custom subscription name', error);
-        this.snackBar.error('Could not update the custom subscription name. Please try again.');
-      },
-    });
-  }
+    try {
+      await firstValueFrom(this.subscriptionNavigation.updateCustomName({
+        subscriptionID: this.getSubscriptionID(),
+        customName,
+      }));
+      this.reply.update(reply => reply ? { ...reply, customName: customName.trim() } : reply);
+      this.editingCustomName.set(false);
+      this.snackBar.info('Custom subscription name updated.');
+    } catch (error: unknown) {
+      this.log.error('Could not update custom subscription name', error);
+      this.snackBar.error('Could not update the custom subscription name. Please try again.');
+      throw error;
+    } finally {
+      this.savingCustomName.set(false);
+    }
+  };
 
   getProductType(): string {
     return this.reply()?.product_type || '';

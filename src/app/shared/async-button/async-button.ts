@@ -12,6 +12,8 @@ type Status = 'idle' | 'loading' | 'success' | 'error';
   imports: [MatButton, MatIcon, MatProgressSpinner],
   host: {
     '[attr.data-status]': 'status()',
+    '[attr.data-compact]': 'compact()',
+    '[attr.data-danger]': 'danger()',
     '(window:pageshow)': 'onPageShow($event)',
   },
 })
@@ -24,6 +26,10 @@ export class AsyncButton {
   readonly icon = input('save');
   readonly svgIcon = input('');
   readonly appearance = input<'filled' | 'tonal'>('filled');
+  readonly type = input<'button' | 'submit'>('button');
+  readonly form = input('');
+  readonly compact = input(false, { transform: booleanAttribute });
+  readonly danger = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly resetAfter = input(2000);
 
@@ -68,8 +74,13 @@ export class AsyncButton {
     }
   }
 
-  protected async run(): Promise<void> {
+  protected async run(event: MouseEvent): Promise<void> {
     if (this.locked() || this.disabled()) {
+      return;
+    }
+
+    const form = (event.currentTarget as HTMLButtonElement).form;
+    if (form && !form.reportValidity()) {
       return;
     }
 

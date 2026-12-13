@@ -124,7 +124,7 @@ describe('DashboardPage', () => {
   });
 
   it('updates the custom subscription name after saving it', async () => {
-    component.updateSubscriptionCustomName({ subscriptionID: '1', customName: '  Personal  ' });
+    await component.updateSubscriptionCustomName({ subscriptionID: '1', customName: '  Personal  ' });
     await fixture.whenStable();
 
     expect(subscriptionNavigationMock.updateCustomName).toHaveBeenCalledWith({
@@ -134,8 +134,9 @@ describe('DashboardPage', () => {
     expect(component.reply()[0].customName).toBe('Personal');
   });
 
-  it('does not submit a custom-name change for a non-admin subscription member', () => {
-    component.updateSubscriptionCustomName({ subscriptionID: '2', customName: 'Not allowed' });
+  it('does not submit a custom-name change for a non-admin subscription member', async () => {
+    await expect(component.updateSubscriptionCustomName({ subscriptionID: '2', customName: 'Not allowed' }))
+      .rejects.toThrow('Custom subscription name cannot be updated.');
     expect(subscriptionNavigationMock.updateCustomName).not.toHaveBeenCalled();
   });
 });

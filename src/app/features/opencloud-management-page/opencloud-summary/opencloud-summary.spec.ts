@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OpenCloudOverviewReply } from '../opencloud-management-model';
 import { OpenCloudSummary } from './opencloud-summary';
 
@@ -31,6 +31,7 @@ describe('OpenCloudSummary', () => {
     fixture = TestBed.createComponent(OpenCloudSummary);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('overview', overview);
+    fixture.componentRef.setInput('manageTotalAction', vi.fn().mockResolvedValue(undefined));
     fixture.detectChanges();
   });
 

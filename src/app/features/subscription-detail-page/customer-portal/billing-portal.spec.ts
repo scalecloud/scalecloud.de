@@ -51,24 +51,25 @@ describe('BillingPortal', () => {
       openSpy.mockRestore();
     });
 
-    it('should open the billing portal url in a new tab when one is returned', () => {
+    it('should open the billing portal url in a new tab when one is returned', async () => {
       const billingPortal: IBillingPortal = { url: 'https://billing.example.com/session/123' };
       billingPortalClientMock.getBillingPortal.mockReturnValue(of(billingPortal));
 
-      component.openBillingPortal();
+      await component.openBillingPortal();
 
       expect(billingPortalClientMock.getBillingPortal).toHaveBeenCalled();
-      expect(openSpy).toHaveBeenCalledWith(billingPortal.url, '_blank');
+      expect(openSpy).toHaveBeenCalledWith(billingPortal.url, '_blank', 'noopener');
       expect(logMock.error).not.toHaveBeenCalled();
     });
 
-    it('should log an error and not open a tab when billingPortal is null', () => {
+    it('should log an error and not open a tab when billingPortal is null', async () => {
       billingPortalClientMock.getBillingPortal.mockReturnValue(of(null));
 
-      component.openBillingPortal();
+      await expect(component.openBillingPortal()).rejects.toThrow('Billing portal URL was not returned.');
 
       expect(logMock.error).toHaveBeenCalledWith(
-        'BillingPortalComponent.openBillingPortal: billingPortal is null'
+        'BillingPortalComponent.openBillingPortal failed',
+        expect.any(Error),
       );
       expect(openSpy).not.toHaveBeenCalled();
     });

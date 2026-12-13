@@ -23,6 +23,8 @@
         </mat-list>
     </mat-card-content>
     <mat-card-actions>
-        <button (click)="openBillingPortal()" mat-stroked-button color="primary">Open Billing Portal</button>
+        <app-async-button appearance="tonal" icon="open_in_new" label="Open Billing Portal"
+            loadingLabel="Opening billing portal…" successLabel="Portal opened" errorLabel="Retry"
+            [action]="openBillingPortal" />
     </mat-card-actions>
 </mat-card>

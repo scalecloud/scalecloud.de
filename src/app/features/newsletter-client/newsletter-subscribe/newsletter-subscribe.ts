@@ -1,16 +1,17 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, signal, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { merge } from 'rxjs';
-import { NewsletterSubscribeReplyStatus, NewsletterSubscribeRequest } from '../newsletter-model';
+import { firstValueFrom, merge } from 'rxjs';
+import { NewsletterSubscribeReply, NewsletterSubscribeReplyStatus, NewsletterSubscribeRequest } from '../newsletter-model';
 import { MatCard, MatCardHeader, MatCardTitle, MatCardSubtitle, MatCardContent } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
 import { MatFormField, MatLabel, MatError, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { MatIconButton, MatButton } from '@angular/material/button';
+import { MatIconButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { SnackBar } from 'src/app/core/snackbar/snack-bar';
 import { NewsletterClient } from '../newsletter-client';
+import { AsyncButton } from 'src/app/shared/async-button/async-button';
 
 @Component({
     selector: 'app-newsletter-subscribe',
@@ -32,7 +33,7 @@ import { NewsletterClient } from '../newsletter-client';
         MatError,
         MatIconButton,
         MatSuffix,
-        MatButton,
+        AsyncButton,
         RouterLink,
     ],
 })
@@ -60,31 +61,33 @@ export class NewsletterSubscribe {
     }
   }
 
-  subscribeToNewsletter() {
-    if (this.email.valid) {
-      const request: NewsletterSubscribeRequest = {
-        email: this.email.value ?? '',
-      };
-      this.newsletter.subscribeToNewsletter(request)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: reply => {
-            if (reply.newsletterSubscribeReplyStatus === NewsletterSubscribeReplyStatus.SUCCESS) {
-              this.snackBar.info('Please check your E-Mail to confirm your newsletter subscription.');
-              this.email.disable();
-            } else if (reply.newsletterSubscribeReplyStatus === NewsletterSubscribeReplyStatus.INVALID_EMAIL) {
-              this.snackBar.error('The E-Mail address is invalid.');
-              this.errorMessage.set('Not a valid E-Mail address.');
-            } else if (reply.newsletterSubscribeReplyStatus === NewsletterSubscribeReplyStatus.RATE_LIMIT) {
-              this.snackBar.warn('You have made too many requests. Please wait and try again later.');
-            }
-          },
-          error: () => {
-            this.snackBar.error('An error occurred while subscribing to the newsletter.');
-          },
-        });
+  readonly subscribeToNewsletter = async (): Promise<void> => {
+    if (this.email.invalid) return;
+    const request: NewsletterSubscribeRequest = {
+      email: this.email.value ?? '',
+    };
+    let reply: NewsletterSubscribeReply;
+    try {
+      reply = await firstValueFrom(
+        this.newsletter.subscribeToNewsletter(request).pipe(takeUntilDestroyed(this.destroyRef)),
+      );
+    } catch (error: unknown) {
+      this.snackBar.error('An error occurred while subscribing to the newsletter.');
+      throw error;
     }
-  }
+
+    if (reply.newsletterSubscribeReplyStatus === NewsletterSubscribeReplyStatus.SUCCESS) {
+      this.snackBar.info('Please check your E-Mail to confirm your newsletter subscription.');
+      this.email.disable();
+    } else if (reply.newsletterSubscribeReplyStatus === NewsletterSubscribeReplyStatus.INVALID_EMAIL) {
+      this.snackBar.error('The E-Mail address is invalid.');
+      this.errorMessage.set('Not a valid E-Mail address.');
+      throw new Error('The newsletter email address was rejected.');
+    } else if (reply.newsletterSubscribeReplyStatus === NewsletterSubscribeReplyStatus.RATE_LIMIT) {
+      this.snackBar.warn('You have made too many requests. Please wait and try again later.');
+      throw new Error('Newsletter subscription rate limit reached.');
+    }
+  };
 
   resetEMail() {
     this.email.reset();

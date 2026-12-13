@@ -1,10 +1,11 @@
 <button
   [matButton]="appearance()"
-  type="button"
+  [type]="type()"
+  [attr.form]="form() || null"
   [disabled]="disabled() || locked()"
   [showProgress]="status() === 'loading'"
   [attr.aria-busy]="status() === 'loading'"
-  (click)="run()"
+  (click)="run($event)"
 >
   <span class="faces">
     <span class="face">
@@ -13,12 +14,12 @@
       } @else {
         <mat-icon aria-hidden="true">{{ view().icon }}</mat-icon>
       }
-      <span aria-live="polite">{{ view().label }}</span>
+      <span aria-live="polite" [class.compact-label]="compact()">{{ view().label }}</span>
     </span>
-    <span class="face sizer" aria-hidden="true"><i></i>{{ loadingLabel() }}</span>
+    <span class="face sizer" aria-hidden="true"><i></i><span [class.compact-label]="compact()">{{ loadingLabel() }}</span></span>
   </span>
   <span progressIndicator class="busy" aria-hidden="true">
     <mat-progress-spinner mode="indeterminate" diameter="18" aria-hidden="true" />
-    {{ loadingLabel() }}
+    <span [class.compact-label]="compact()">{{ loadingLabel() }}</span>
   </span>
 </button>

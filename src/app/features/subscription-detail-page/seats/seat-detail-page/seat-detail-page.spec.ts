@@ -284,7 +284,7 @@ describe('SeatDetailPage', () => {
   it('shows info snack when nothing changed', async () => {
     component.loadSeatDetail();
     await fixture.whenStable();
-    component.updateSeat();
+    await component.updateSeat();
     expect(mocks.snackBar.info).toHaveBeenCalledWith('Nothing to update.');
     expect(mocks.seatDetailClient.updateSeat).not.toHaveBeenCalled();
   });
@@ -295,7 +295,7 @@ describe('SeatDetailPage', () => {
     await fixture.whenStable();
 
     component.pendingRoles.set([]); // change roles so canUpdate = true
-    component.updateSeat();
+    await component.updateSeat();
     await fixture.whenStable();
 
     expect(mocks.seatDetailClient.updateSeat).toHaveBeenCalledOnce();
@@ -310,10 +310,11 @@ describe('SeatDetailPage', () => {
       throwError(() => new Error('API error')),
     );
 
-    component.updateSeat();
+    await expect(component.updateSeat()).rejects.toThrow('API error');
 
     expect(mocks.log.error).toHaveBeenCalledWith(
-      expect.stringContaining('updateSeat failed'),
+      'updateSeat failed',
+      expect.any(Error),
     );
   });
 
@@ -324,7 +325,7 @@ describe('SeatDetailPage', () => {
     component.loadSeatDetail();
     await fixture.whenStable();
 
-    component.deleteSeat(seat);
+    await component.deleteSeat(seat);
     await fixture.whenStable();
 
     expect(mocks.seatDetailClient.deleteSeat).toHaveBeenCalledOnce();
@@ -337,28 +338,29 @@ describe('SeatDetailPage', () => {
     component.loadSeatDetail();
     await fixture.whenStable();
 
-    component.deleteSeat(seat);
+    await expect(component.deleteSeat(seat)).rejects.toThrow(`Could not remove ${seat.email}.`);
     await fixture.whenStable();
 
     expect(mocks.snackBar.error).toHaveBeenCalledOnce();
   });
 
-  it('shows error and redirects when subscriptionID is missing on delete', () => {
+  it('shows error and redirects when subscriptionID is missing on delete', async () => {
     mocks.route.snapshot.paramMap.get.mockReturnValue(null);
-    component.deleteSeat(makeSeat());
+    await expect(component.deleteSeat(makeSeat())).rejects.toThrow('Subscription ID is missing.');
     expect(mocks.snackBar.error).toHaveBeenCalledOnce();
     expect(mocks.returnUrl.openReturnURL).toHaveBeenCalledWith('/dashboard');
   });
 
-  it('logs an HTTP error when deleting a seat fails', () => {
+  it('logs an HTTP error when deleting a seat fails', async () => {
     mocks.seatDetailClient.deleteSeat.mockReturnValue(
       throwError(() => new Error('API error')),
     );
 
-    component.deleteSeat(makeSeat());
+    await expect(component.deleteSeat(makeSeat())).rejects.toThrow('API error');
 
     expect(mocks.log.error).toHaveBeenCalledWith(
-      expect.stringContaining('deleteSeat failed'),
+      'deleteSeat failed',
+      expect.any(Error),
     );
   });
 

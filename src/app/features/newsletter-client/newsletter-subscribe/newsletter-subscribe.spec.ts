@@ -56,44 +56,44 @@ describe('NewsletterSubscribe', () => {
     expect(component.errorMessage()).toBe('');
   });
 
-  it('should not call the service when the form is invalid', () => {
+  it('should not call the service when the form is invalid', async () => {
     component.email.setValue('not-an-email');
 
-    component.subscribeToNewsletter();
+    await component.subscribeToNewsletter();
 
     expect(newsletter.subscribeToNewsletter).not.toHaveBeenCalled();
   });
 
-  it('should subscribe, notify, and disable the field on success', () => {
+  it('should subscribe, notify, and disable the field on success', async () => {
     newsletter.subscribeToNewsletter.mockReturnValue(
       of({ newsletterSubscribeReplyStatus: NewsletterSubscribeReplyStatus.SUCCESS, email: 'user@example.com' }),
     );
     component.email.setValue('user@example.com');
 
-    component.subscribeToNewsletter();
+    await component.subscribeToNewsletter();
 
     expect(newsletter.subscribeToNewsletter).toHaveBeenCalledWith({ email: 'user@example.com' });
     expect(snackBar.info).toHaveBeenCalledWith('Please check your E-Mail to confirm your newsletter subscription.');
     expect(component.email.disabled).toBe(true);
   });
 
-  it('should show a rate-limit warning without disabling the field', () => {
+  it('should show a rate-limit warning without disabling the field', async () => {
     newsletter.subscribeToNewsletter.mockReturnValue(
       of({ newsletterSubscribeReplyStatus: NewsletterSubscribeReplyStatus.RATE_LIMIT, email: 'user@example.com' }),
     );
     component.email.setValue('user@example.com');
 
-    component.subscribeToNewsletter();
+    await expect(component.subscribeToNewsletter()).rejects.toThrow('Newsletter subscription rate limit reached.');
 
     expect(snackBar.warn).toHaveBeenCalledWith('You have made too many requests. Please wait and try again later.');
     expect(component.email.disabled).toBe(false);
   });
 
-  it('should show an error snackbar when the request fails', () => {
+  it('should show an error snackbar when the request fails', async () => {
     newsletter.subscribeToNewsletter.mockReturnValue(throwError(() => new Error('network error')));
     component.email.setValue('user@example.com');
 
-    component.subscribeToNewsletter();
+    await expect(component.subscribeToNewsletter()).rejects.toThrow('network error');
 
     expect(snackBar.error).toHaveBeenCalledWith('An error occurred while subscribing to the newsletter.');
   });

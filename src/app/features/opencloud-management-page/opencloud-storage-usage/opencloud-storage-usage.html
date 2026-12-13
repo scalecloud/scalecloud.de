@@ -6,17 +6,17 @@
         <strong>{{ usagePercent() | number:'1.0-0' }} %</strong>
         <div class="allocation-control" role="group" [attr.aria-label]="'Storage allocation for ' + label()">
           <div class="sc-stepper">
-            <button mat-icon-button type="button" [attr.aria-label]="'Reduce storage for ' + label()"
-              [disabled]="busy() || storageQuantity() <= minimumQuantity()" (click)="quantityChange.emit(-1)">
-              <mat-icon aria-hidden="true">remove</mat-icon>
-            </button>
+            <app-async-button appearance="tonal" [compact]="true"
+              [label]="'Reduce storage for ' + label()" loadingLabel="Saving allocation…"
+              successLabel="Allocation saved" errorLabel="Retry allocation" icon="remove"
+              [disabled]="busy() || storageQuantity() <= minimumQuantity()" [action]="decreaseAction()" />
             <span class="allocation-value">
               {{ storageQuantity() * storageAmount() | number:'1.0-2' }}
             </span>
-            <button mat-icon-button type="button" [attr.aria-label]="'Increase storage for ' + label()"
-              [disabled]="busy() || availableQuantity() < 1" (click)="quantityChange.emit(1)">
-              <mat-icon aria-hidden="true">add</mat-icon>
-            </button>
+            <app-async-button appearance="tonal" [compact]="true"
+              [label]="'Increase storage for ' + label()" loadingLabel="Saving allocation…"
+              successLabel="Allocation saved" errorLabel="Retry allocation" icon="add"
+              [disabled]="busy() || availableQuantity() < 1" [action]="increaseAction()" />
           </div>
           <span class="sc-text-muted">{{ storageUnit() }}</span>
         </div>
@@ -42,7 +42,8 @@
 } @else {
   <div class="unassigned-storage">
     <span class="sc-text-body">No storage assigned</span>
-    <button mat-flat-button type="button" [disabled]="busy() || availableQuantity() < 1"
-      (click)="assignFirstUnit.emit()">Assign 1 unit</button>
+    <app-async-button label="Assign 1 unit" loadingLabel="Assigning storage…"
+      successLabel="Storage assigned" errorLabel="Retry assignment" icon="add"
+      [disabled]="busy() || availableQuantity() < 1" [action]="assignAction()" [resetAfter]="0" />
   </div>
 }

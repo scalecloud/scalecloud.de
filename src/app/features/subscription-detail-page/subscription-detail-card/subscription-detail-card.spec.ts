@@ -206,7 +206,7 @@ describe('SubscriptionDetailCard', () => {
 
     component.startEditingCustomName();
     component.customNameDraft.set('Team storage');
-    component.saveCustomName(new Event('submit'));
+    await component.saveCustomName();
 
     expect(subscriptionNavigation.updateCustomName).toHaveBeenCalledWith({
       subscriptionID: 'sub_123',

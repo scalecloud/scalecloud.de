@@ -6,7 +6,7 @@ import {
   computed,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { AddSeatRequest } from '../seats-model';
+import { AddSeatReply, AddSeatRequest } from '../seats-model';
 import { ActivatedRoute } from '@angular/router';
 import { FormControl, Validators, ReactiveFormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -15,13 +15,12 @@ import { MatFormField, MatLabel, MatError } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatChipListbox, MatChipOption } from '@angular/material/chips';
 import { MatTooltip } from '@angular/material/tooltip';
-import { MatButton } from '@angular/material/button';
-import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { Log } from 'src/app/core/logging/log';
 import { ReturnUrl } from 'src/app/core/redirect/return-url';
 import { SnackBar } from 'src/app/core/snackbar/snack-bar';
 import { AddSeatClient } from './add-seat-client';
 import { Role, RoleDescriptions } from 'src/app/core/permission-store/roles';
+import { AsyncButton } from 'src/app/shared/async-button/async-button';
 
 @Component({
   selector: 'app-add-seat-page',
@@ -33,8 +32,7 @@ import { Role, RoleDescriptions } from 'src/app/core/permission-store/roles';
     MatFormField, MatLabel, MatInput, MatError,
     MatChipListbox, MatChipOption,
     MatTooltip,
-    MatButton,
-    MatProgressSpinner,
+    AsyncButton,
   ],
 })
 export class AddSeatPage {
@@ -57,7 +55,6 @@ export class AddSeatPage {
   readonly roleDescriptions = RoleDescriptions;
 
   readonly selectedRoles = signal<Role[]>([]);
-  readonly isSubmitting = signal(false);
 
   private readonly emailStatus = toSignal(this.email.statusChanges, {
     initialValue: this.email.status,
@@ -65,7 +62,7 @@ export class AddSeatPage {
 
   readonly isEmailInvalid = computed(() => this.emailStatus() !== 'VALID');
 
-  async addSeat(): Promise<void> {
+  readonly addSeat = async (): Promise<void> => {
     if (this.email.invalid) {
       this.log.warn('Invalid email on invite attempt.');
       this.email.markAsTouched();
@@ -79,10 +76,8 @@ export class AddSeatPage {
         'Currently not possible to invite a user. Please try again later.',
       );
       this.returnUrl.openReturnURL('/dashboard');
-      return;
+      throw new Error('Subscription ID is missing.');
     }
-
-    this.isSubmitting.set(true);
 
     const addSeatRequest: AddSeatRequest = {
       subscriptionID,
@@ -91,26 +86,26 @@ export class AddSeatPage {
     };
 
 
+    let reply: AddSeatReply;
     try {
-      const reply = await firstValueFrom(
+      reply = await firstValueFrom(
         this.addSeatClient.addSeat(addSeatRequest),
       );
-
-      if (reply.success) {
-        this.snackBar.info(`Invitation sent to ${reply.email}.`);
-        this.returnUrl.openReturnURL('/dashboard');
-      } else {
-        this.snackBar.error(
-          `Could not send invitation to ${reply.email}. Please retry.`,
-        );
-      }
     } catch (err) {
       this.log.error('addSeat request failed: ' + err);
       this.snackBar.error('An unexpected error occurred. Please try again.');
-    } finally {
-      this.isSubmitting.set(false);
+      throw err;
     }
-  }
+
+    if (reply.success) {
+      this.snackBar.info(`Invitation sent to ${reply.email}.`);
+      this.returnUrl.openReturnURL('/dashboard');
+      return;
+    }
+
+    this.snackBar.error(`Could not send invitation to ${reply.email}. Please retry.`);
+    throw new Error('Invitation could not be sent.');
+  };
 
   getEmailErrorMessage(): string {
     if (this.email.hasError('required')) {

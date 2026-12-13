@@ -1,21 +1,27 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, signal } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
-import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatCard, MatCardContent } from '@angular/material/card';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatFormField, MatLabel, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { OpenCloudSpaceMembers } from '../opencloud-space-members/opencloud-space-members';
-import { OpenCloudCreateSpaceRequest, OpenCloudSpaceAllocation } from '../opencloud-management-model';
+import {
+  OpenCloudAddSpaceMemberRequest,
+  OpenCloudCreateSpaceRequest,
+  OpenCloudDeleteSpaceRequest,
+  OpenCloudRemoveSpaceMemberRequest,
+  OpenCloudSpaceAllocation,
+} from '../opencloud-management-model';
 import { OpenCloudAllocationHeader } from '../opencloud-allocation-header/opencloud-allocation-header';
 import { OpenCloudStorageUsage } from '../opencloud-storage-usage/opencloud-storage-usage';
+import { AsyncButton } from 'src/app/shared/async-button/async-button';
 
 @Component({
   selector: 'app-opencloud-spaces',
   templateUrl: './opencloud-spaces.html',
   styleUrl: './opencloud-spaces.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIcon, MatButton, MatIconButton, MatCard, MatCardContent, MatPaginator, MatFormField, MatLabel, MatSuffix, MatInput, OpenCloudSpaceMembers, OpenCloudAllocationHeader, OpenCloudStorageUsage],
+  imports: [MatIcon, MatCard, MatCardContent, MatPaginator, MatFormField, MatLabel, MatSuffix, MatInput, OpenCloudSpaceMembers, OpenCloudAllocationHeader, OpenCloudStorageUsage, AsyncButton],
 })
 export class OpenCloudSpaces {
   readonly spaces = input.required<OpenCloudSpaceAllocation[]>();
@@ -25,11 +31,11 @@ export class OpenCloudSpaces {
   readonly storageUnit = input.required<string>();
   readonly busy = input(false);
   readonly showCreateForm = input(false);
-  readonly create = output<Omit<OpenCloudCreateSpaceRequest, 'subscriptionID'>>();
-  readonly quantityChange = output<{ spaceID: string; storageQuantity: number }>();
-  readonly addMember = output<{ spaceID: string; email: string }>();
-  readonly removeMember = output<{ spaceID: string; permissionID: string }>();
-  readonly deleteSpace = output<{ spaceID: string }>();
+  readonly createAction = input.required<(request: Omit<OpenCloudCreateSpaceRequest, 'subscriptionID'>) => Promise<void>>();
+  readonly allocationAction = input.required<(request: { spaceID: string; storageQuantity: number }) => Promise<void>>();
+  readonly addMemberAction = input.required<(request: Omit<OpenCloudAddSpaceMemberRequest, 'subscriptionID'>) => Promise<void>>();
+  readonly removeMemberAction = input.required<(request: Omit<OpenCloudRemoveSpaceMemberRequest, 'subscriptionID'>) => Promise<void>>();
+  readonly deleteSpaceAction = input.required<(request: Omit<OpenCloudDeleteSpaceRequest, 'subscriptionID'>) => Promise<void>>();
   readonly name = signal('');
   readonly initialQuantity = signal(1);
   readonly pageSize = signal(25);
@@ -57,14 +63,15 @@ export class OpenCloudSpaces {
     this.pageSize.set(event.pageSize);
   }
 
-  submitCreate(event: Event): void {
-    event.preventDefault();
+  readonly submitCreateAction = async (): Promise<void> => {
     const name = this.name().trim();
-    if (!name || this.availableQuantity() < 1 || this.initialQuantity() < 1) return;
-    this.create.emit({ name, storageQuantity: this.initialQuantity() });
+    if (!name || this.availableQuantity() < 1 || this.initialQuantity() < 1) {
+      throw new Error('Provide a space name and storage allocation.');
+    }
+    await this.createAction()({ name, storageQuantity: this.initialQuantity() });
     this.name.set('');
     this.initialQuantity.set(1);
-  }
+  };
 
   setInitialQuantity(value: string): void {
     const parsed = Number(value);
@@ -73,10 +80,22 @@ export class OpenCloudSpaces {
     }
   }
 
-  adjustSpace(space: OpenCloudSpaceAllocation, change: number): void {
-    const next = space.storageQuantity + change;
-    if (next < 1 || next > space.storageQuantity + this.availableQuantity()) return;
-    this.quantityChange.emit({ spaceID: space.id, storageQuantity: next });
+  allocationActionFor(space: OpenCloudSpaceAllocation, change: number): () => Promise<void> {
+    return async () => {
+      const next = space.storageQuantity + change;
+      if (next < 1 || next > space.storageQuantity + this.availableQuantity()) {
+        throw new Error('Storage allocation is outside the available range.');
+      }
+      await this.allocationAction()({ spaceID: space.id, storageQuantity: next });
+    };
+  }
+
+  assignFirstUnitActionFor(space: OpenCloudSpaceAllocation): () => Promise<void> {
+    return () => this.allocationAction()({ spaceID: space.id, storageQuantity: 1 });
+  }
+
+  deleteSpaceActionFor(space: OpenCloudSpaceAllocation): () => Promise<void> {
+    return () => this.deleteSpaceAction()({ spaceID: space.id });
   }
 
 }

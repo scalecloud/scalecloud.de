@@ -105,13 +105,11 @@ describe('ClaimInvitePage', () => {
     expect(auth.login).toHaveBeenCalledWith('/claim-invite');
   });
 
-  it('claims for an authenticated user, clears the token, and opens the returned subscription', () => {
+  it('claims for an authenticated user, clears the token, and opens the returned subscription', async () => {
     authenticated = true;
     createPage();
 
-    const button = fixture.nativeElement.querySelector('button');
-    button.click();
-    fixture.detectChanges();
+    await component.claimInvitation();
 
     expect(invitationClient.claim).toHaveBeenCalledWith('private-invitation-token');
     expect(component.state()).toBe('success');
@@ -128,12 +126,12 @@ describe('ClaimInvitePage', () => {
     expect(fixture.nativeElement.textContent).toContain('Invitation unavailable');
   });
 
-  it('explains a mismatched account and offers account switching after a 403', () => {
+  it('explains a mismatched account and offers account switching after a 403', async () => {
     authenticated = true;
     invitationClient.claim.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
     createPage();
 
-    component.claimInvitation();
+    await expect(component.claimInvitation()).rejects.toBeInstanceOf(HttpErrorResponse);
     fixture.detectChanges();
 
     expect(component.state()).toBe('claim-forbidden');
@@ -142,38 +140,38 @@ describe('ClaimInvitePage', () => {
     expect(auth.switchAccount).toHaveBeenCalledWith('/claim-invite');
   });
 
-  it('offers sign-in again after a 401', () => {
+  it('offers sign-in again after a 401', async () => {
     authenticated = true;
     invitationClient.claim.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
     createPage();
 
-    component.claimInvitation();
+    await expect(component.claimInvitation()).rejects.toBeInstanceOf(HttpErrorResponse);
 
     expect(component.state()).toBe('claim-unauthorized');
     component.signInAgain();
     expect(auth.login).toHaveBeenCalledWith('/claim-invite');
   });
 
-  it('shows unavailable if the claim endpoint returns 404', () => {
+  it('shows unavailable if the claim endpoint returns 404', async () => {
     authenticated = true;
     invitationClient.claim.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
     createPage();
 
-    component.claimInvitation();
+    await expect(component.claimInvitation()).rejects.toBeInstanceOf(HttpErrorResponse);
 
     expect(component.state()).toBe('claim-unavailable');
   });
 
-  it('retries a temporary claim failure with the same token and account', () => {
+  it('retries a temporary claim failure with the same token and account', async () => {
     authenticated = true;
     invitationClient.claim
       .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 503 })))
       .mockReturnValueOnce(of(CLAIM_REPLY));
     createPage();
 
-    component.claimInvitation();
+    await expect(component.claimInvitation()).rejects.toBeInstanceOf(HttpErrorResponse);
     expect(component.state()).toBe('claim-temporary-failure');
-    component.retryClaim();
+    await component.claimInvitation();
 
     expect(invitationClient.claim).toHaveBeenNthCalledWith(1, 'private-invitation-token');
     expect(invitationClient.claim).toHaveBeenNthCalledWith(2, 'private-invitation-token');

@@ -82,4 +82,25 @@ describe('AsyncButton', () => {
     expect(label()).toBe('Saved');
     expect(button().disabled).toBe(true);
   });
+
+  it('respects native form validation before running a submit action', async () => {
+    const action = vi.fn().mockResolvedValue('saved');
+    await create(action);
+    fixture.componentRef.setInput('type', 'submit');
+    fixture.detectChanges();
+
+    const form = document.createElement('form');
+    const requiredInput = document.createElement('input');
+    requiredInput.required = true;
+    form.append(requiredInput, fixture.nativeElement);
+    document.body.append(form);
+
+    button().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(action).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.getAttribute('data-status')).toBe('idle');
+    form.remove();
+  });
 });

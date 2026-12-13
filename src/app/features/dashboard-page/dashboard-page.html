@@ -34,7 +34,7 @@
   @for (subscriptionOverview of reply(); track subscriptionOverview.id) {
     <div class="flex-item">
       <app-subscription-overview [subscriptionOverview]="subscriptionOverview"
-        (customNameChange)="updateSubscriptionCustomName($event)" />
+        [updateCustomName]="updateSubscriptionCustomName" />
     </div>
   }
 

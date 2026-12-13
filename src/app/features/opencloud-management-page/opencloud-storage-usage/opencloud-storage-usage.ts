@@ -1,9 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { MatButton, MatIconButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { OpenCloudUsagePoint } from '../opencloud-management-model';
+import { AsyncButton } from 'src/app/shared/async-button/async-button';
 
 interface UsageChart {
   line: string;
@@ -17,7 +16,7 @@ interface UsageChart {
   templateUrl: './opencloud-storage-usage.html',
   styleUrl: './opencloud-storage-usage.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, MatButton, MatIconButton, MatIcon, MatProgressBar],
+  imports: [DecimalPipe, MatProgressBar, AsyncButton],
 })
 export class OpenCloudStorageUsage {
   readonly label = input.required<string>();
@@ -29,8 +28,9 @@ export class OpenCloudStorageUsage {
   readonly availableQuantity = input.required<number>();
   readonly busy = input(false);
   readonly dailyUsage = input<OpenCloudUsagePoint[]>([]);
-  readonly quantityChange = output<number>();
-  readonly assignFirstUnit = output<void>();
+  readonly decreaseAction = input.required<() => Promise<void>>();
+  readonly increaseAction = input.required<() => Promise<void>>();
+  readonly assignAction = input.required<() => Promise<void>>();
 
   readonly hasUsage = computed(() => this.usedQuantity() > 0 || this.dailyUsage().length > 0);
   readonly usagePercent = computed(() => this.storageQuantity() > 0

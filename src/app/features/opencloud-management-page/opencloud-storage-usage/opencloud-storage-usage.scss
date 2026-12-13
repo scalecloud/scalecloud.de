@@ -44,11 +44,10 @@
   gap: 0.2rem;
 }
 
-.usage-copy .sc-stepper > button.mat-mdc-icon-button {
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  flex: 0 0 2rem;
+.usage-copy .sc-stepper > app-async-button {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 2.5rem;
 }
 
 .allocation-value {

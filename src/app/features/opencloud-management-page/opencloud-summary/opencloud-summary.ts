@@ -1,20 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
-import { MatButton } from '@angular/material/button';
 import { MatCard, MatCardContent } from '@angular/material/card';
 import { DecimalPipe } from '@angular/common';
 import { OpenCloudOverviewReply } from '../opencloud-management-model';
+import { AsyncButton } from 'src/app/shared/async-button/async-button';
 
 @Component({
   selector: 'app-opencloud-summary',
   templateUrl: './opencloud-summary.html',
   styleUrl: './opencloud-summary.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, MatIcon, MatButton, MatCard, MatCardContent],
+  imports: [DecimalPipe, MatIcon, MatCard, MatCardContent, AsyncButton],
 })
 export class OpenCloudSummary {
   readonly overview = input.required<OpenCloudOverviewReply>();
-  readonly manageTotal = output<void>();
+  readonly manageTotalAction = input.required<() => Promise<void>>();
   readonly totalStorage = computed(() => this.overview().totalQuantity * this.overview().storageAmount);
   readonly allocatedStorage = computed(() => this.allocatedQuantity() * this.overview().storageAmount);
   readonly availableStorage = computed(() => this.availableQuantity() * this.overview().storageAmount);

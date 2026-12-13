@@ -7,8 +7,14 @@ import { OpenCloudSpaces } from './opencloud-spaces';
 describe('OpenCloudSpaces', () => {
   let fixture: ComponentFixture<OpenCloudSpaces>;
   let component: OpenCloudSpaces;
+  const createAction = vi.fn().mockResolvedValue(undefined);
+  const allocationAction = vi.fn().mockResolvedValue(undefined);
+  const addMemberAction = vi.fn().mockResolvedValue(undefined);
+  const removeMemberAction = vi.fn().mockResolvedValue(undefined);
+  const deleteSpaceAction = vi.fn().mockResolvedValue(undefined);
 
   beforeEach(async () => {
+    vi.clearAllMocks();
     await TestBed.configureTestingModule({ imports: [OpenCloudSpaces] }).compileComponents();
     fixture = TestBed.createComponent(OpenCloudSpaces);
     component = fixture.componentInstance;
@@ -16,29 +22,30 @@ describe('OpenCloudSpaces', () => {
     fixture.componentRef.setInput('availableQuantity', 3);
     fixture.componentRef.setInput('storageAmount', 1);
     fixture.componentRef.setInput('storageUnit', 'TB');
+    fixture.componentRef.setInput('createAction', createAction);
+    fixture.componentRef.setInput('allocationAction', allocationAction);
+    fixture.componentRef.setInput('addMemberAction', addMemberAction);
+    fixture.componentRef.setInput('removeMemberAction', removeMemberAction);
+    fixture.componentRef.setInput('deleteSpaceAction', deleteSpaceAction);
     fixture.detectChanges();
   });
 
-  it('creates a space with its initial storage allocation', () => {
-    const created = vi.fn();
-    component.create.subscribe(created);
+  it('creates a space with its initial storage allocation', async () => {
     component.name.set('Design team');
     component.initialQuantity.set(2);
 
-    component.submitCreate({ preventDefault: vi.fn() } as unknown as Event);
+    await component.submitCreateAction();
 
-    expect(created).toHaveBeenCalledWith({ name: 'Design team', storageQuantity: 2 });
+    expect(createAction).toHaveBeenCalledWith({ name: 'Design team', storageQuantity: 2 });
   });
 
-  it('does not create a space when no quantity is available', () => {
-    const created = vi.fn();
-    component.create.subscribe(created);
+  it('does not create a space when no quantity is available', async () => {
     component.name.set('Design team');
     fixture.componentRef.setInput('availableQuantity', 0);
 
-    component.submitCreate({ preventDefault: vi.fn() } as unknown as Event);
+    await expect(component.submitCreateAction()).rejects.toThrow('Provide a space name and storage allocation.');
 
-    expect(created).not.toHaveBeenCalled();
+    expect(createAction).not.toHaveBeenCalled();
   });
 
   it('renders the space usage and allocation clearly', () => {
@@ -73,7 +80,7 @@ describe('OpenCloudSpaces', () => {
       .toBe('30-day storage usage for Design team');
   });
 
-  it('adds a person by email, removes listed members, and deletes a space', () => {
+  it('adds a person by email, removes listed members, and deletes a space', async () => {
     const space = {
       id: 'space-1',
       name: 'Design team',
@@ -87,25 +94,19 @@ describe('OpenCloudSpaces', () => {
         email: 'existing@example.com',
       }],
     };
-    const added = vi.fn();
-    const removed = vi.fn();
-    const deleted = vi.fn();
-    component.addMember.subscribe(added);
-    component.removeMember.subscribe(removed);
-    component.deleteSpace.subscribe(deleted);
     fixture.componentRef.setInput('spaces', [space]);
     fixture.detectChanges();
 
-    (fixture.nativeElement.querySelector('.remove-member') as HTMLButtonElement).click();
     const membersComponent = fixture.debugElement.query(By.directive(OpenCloudSpaceMembers))
       .injector.get(OpenCloudSpaceMembers);
     membersComponent.email.set('new@example.com');
-    membersComponent.submitAddMember({ preventDefault: vi.fn() } as unknown as Event);
-    (fixture.nativeElement.querySelector('.delete-space') as HTMLButtonElement).click();
+    await membersComponent.submitAddMemberAction();
+    await membersComponent.removeMemberActionFor('permission-1')();
+    await component.deleteSpaceActionFor(space)();
 
-    expect(removed).toHaveBeenCalledWith({ spaceID: 'space-1', permissionID: 'permission-1' });
-    expect(added).toHaveBeenCalledWith({ spaceID: 'space-1', email: 'new@example.com' });
-    expect(deleted).toHaveBeenCalledWith({ spaceID: 'space-1' });
+    expect(removeMemberAction).toHaveBeenCalledWith({ spaceID: 'space-1', permissionID: 'permission-1' });
+    expect(addMemberAction).toHaveBeenCalledWith({ spaceID: 'space-1', email: 'new@example.com' });
+    expect(deleteSpaceAction).toHaveBeenCalledWith({ spaceID: 'space-1' });
   });
 
   it('filters spaces and paginates the matching results', () => {

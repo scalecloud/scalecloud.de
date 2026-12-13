@@ -8,12 +8,11 @@
               <span>{{ member.email }}</span>
             }
           </div>
-          <button mat-icon-button class="remove-member" type="button"
-            [attr.aria-label]="'Remove ' + (member.displayName || member.email || 'member') + ' from ' + space().name"
-            [disabled]="busy() || !member.permissionID"
-            (click)="removeMember.emit({ spaceID: space().id, permissionID: member.permissionID })">
-            <mat-icon aria-hidden="true">person_remove</mat-icon>
-          </button>
+          <app-async-button class="remove-member" appearance="tonal" [danger]="true" [compact]="true"
+            [label]="'Remove ' + (member.displayName || member.email || 'member') + ' from ' + space().name"
+            loadingLabel="Removing member…" successLabel="Member removed" errorLabel="Retry removal"
+            icon="person_remove" [disabled]="busy() || !member.permissionID"
+            [action]="removeMemberActionFor(member.permissionID)" [resetAfter]="0" />
         </div>
       } @empty {
         <span class="members-empty sc-text-body">No users in this space yet</span>
@@ -24,14 +23,14 @@
         [pageIndex]="pageIndex()" [pageSize]="pageSize()" [pageSizeOptions]="[5, 10, 20]"
         showFirstLastButtons (page)="onPageChange($event)" />
   }
-  <form class="add-member" (submit)="submitAddMember($event)">
+  <form class="add-member" (submit)="$event.preventDefault()">
     <mat-form-field appearance="outline" class="member-email" subscriptSizing="dynamic">
       <mat-label>Add by email</mat-label>
       <input matInput type="email" autocomplete="email" required [value]="email()"
         [disabled]="busy()" (input)="email.set($any($event.target).value)">
     </mat-form-field>
-    <button mat-icon-button type="submit" aria-label="Add person to space" [disabled]="busy() || !email().trim()">
-      <mat-icon aria-hidden="true">person_add</mat-icon>
-    </button>
+    <app-async-button type="submit" appearance="tonal" [compact]="true" label="Add person to space"
+      loadingLabel="Adding member…" successLabel="Member added" errorLabel="Retry addition" icon="person_add"
+      [disabled]="busy() || !email().trim()" [action]="submitAddMemberAction" [resetAfter]="0" />
   </form>
 </section>

@@ -7,8 +7,13 @@ import { OpenCloudUsers } from './opencloud-users';
 describe('OpenCloudUsers', () => {
   let fixture: ComponentFixture<OpenCloudUsers>;
   let component: OpenCloudUsers;
+  const inviteAction = vi.fn().mockResolvedValue(undefined);
+  const allocationAction = vi.fn().mockResolvedValue(undefined);
+  const rolesAction = vi.fn().mockResolvedValue(undefined);
+  const removeUserAction = vi.fn().mockResolvedValue(undefined);
 
   beforeEach(async () => {
+    vi.clearAllMocks();
     await TestBed.configureTestingModule({ imports: [OpenCloudUsers] }).compileComponents();
     fixture = TestBed.createComponent(OpenCloudUsers);
     component = fixture.componentInstance;
@@ -16,50 +21,45 @@ describe('OpenCloudUsers', () => {
     fixture.componentRef.setInput('availableQuantity', 4);
     fixture.componentRef.setInput('storageAmount', 1);
     fixture.componentRef.setInput('storageUnit', 'TB');
+    fixture.componentRef.setInput('inviteAction', inviteAction);
+    fixture.componentRef.setInput('allocationAction', allocationAction);
+    fixture.componentRef.setInput('rolesAction', rolesAction);
+    fixture.componentRef.setInput('removeUserAction', removeUserAction);
     fixture.detectChanges();
   });
 
-  it('emits a storage-only invitation without a User role', () => {
-    const invited = vi.fn();
-    component.invite.subscribe(invited);
+  it('invites a storage-only user without a User role', async () => {
     component.email.set('new@example.com');
     component.inviteQuantity.set(2);
 
-    component.submitInvite({ preventDefault: vi.fn() } as unknown as Event);
+    await component.submitInviteAction();
 
-    expect(invited).toHaveBeenCalledWith({ email: 'new@example.com', storageQuantity: 2, roles: [] });
+    expect(inviteAction).toHaveBeenCalledWith({ email: 'new@example.com', storageQuantity: 2, roles: [] });
   });
 
-  it('does not invite a user when no quantity is available', () => {
-    const invited = vi.fn();
-    component.invite.subscribe(invited);
+  it('does not invite a user when no quantity is available', async () => {
     component.email.set('new@example.com');
     fixture.componentRef.setInput('availableQuantity', 0);
 
-    component.submitInvite({ preventDefault: vi.fn() } as unknown as Event);
+    await expect(component.submitInviteAction()).rejects.toThrow();
 
-    expect(invited).not.toHaveBeenCalled();
+    expect(inviteAction).not.toHaveBeenCalled();
   });
 
-  it('allows reducing an assigned user to zero storage', () => {
-    const changed = vi.fn();
-    component.quantityChange.subscribe(changed);
-
-    component.adjustUser({ uid: 'user-1', email: 'user@example.com', roles: [], openCloudLinked: true, storageQuantity: 1, isOwner: false }, -1);
-
-    expect(changed).toHaveBeenCalledWith({ uid: 'user-1', storageQuantity: 0, isOwner: false });
+  it('allows reducing an assigned user to zero storage', async () => {
+    const user = { uid: 'user-1', email: 'user@example.com', roles: [], openCloudLinked: true, storageQuantity: 1, isOwner: false };
+    await component.allocationActionFor(user, -1)();
+    expect(allocationAction).toHaveBeenCalledWith({ uid: 'user-1', storageQuantity: 0, isOwner: false });
   });
 
-  it('allows inviting an admin with no storage', () => {
-    const invited = vi.fn();
-    component.invite.subscribe(invited);
+  it('allows inviting an admin with no storage', async () => {
     component.email.set('admin@example.com');
     component.inviteQuantity.set(0);
     component.setInviteRoleSelected('Administrator', true);
 
-    component.submitInvite({ preventDefault: vi.fn() } as unknown as Event);
+    await component.submitInviteAction();
 
-    expect(invited).toHaveBeenCalledWith({
+    expect(inviteAction).toHaveBeenCalledWith({
       email: 'admin@example.com',
       storageQuantity: 0,
       roles: ['Administrator'],
@@ -75,29 +75,24 @@ describe('OpenCloudUsers', () => {
     expect(emailInput.disabled).toBe(false);
   });
 
-  it('does not allow a zero-storage invitation without an admin or billing role', () => {
-    const invited = vi.fn();
-    component.invite.subscribe(invited);
+  it('does not allow a zero-storage invitation without an admin or billing role', async () => {
     component.email.set('person@example.com');
     component.inviteQuantity.set(0);
 
-    component.submitInvite({ preventDefault: vi.fn() } as unknown as Event);
+    await expect(component.submitInviteAction()).rejects.toThrow();
 
-    expect(invited).not.toHaveBeenCalled();
+    expect(inviteAction).not.toHaveBeenCalled();
   });
 
-  it('allows clearing all OpenCloud roles', () => {
+  it('allows clearing all OpenCloud roles', async () => {
     const user = {
       uid: 'user-1', email: 'user@example.com', roles: ['Billing'], openCloudLinked: true,
       storageQuantity: 0, isOwner: false,
     };
-    const rolesChanged = vi.fn();
-    component.rolesChange.subscribe(rolesChanged);
-
     component.setRoleSelected(user, 'Billing', false);
-    component.saveRoles(user);
+    await component.saveRolesActionFor(user)();
 
-    expect(rolesChanged).toHaveBeenCalledWith({ uid: 'user-1', roles: [] });
+    expect(rolesAction).toHaveBeenCalledWith({ uid: 'user-1', roles: [] });
   });
 
   it('uses the same two-letter initials as the account header', () => {
@@ -149,19 +144,16 @@ describe('OpenCloudUsers', () => {
     expect(fixture.nativeElement.querySelector('.usage-actions strong')?.textContent?.trim()).toBe('0 %');
   });
 
-  it('stages role changes and emits them when saved', () => {
+  it('stages role changes and sends them when saved', async () => {
     const user = {
       uid: 'user-1', email: 'user@example.com', roles: [], openCloudLinked: true,
       storageQuantity: 1, isOwner: false,
     };
-    const rolesChanged = vi.fn();
-    component.rolesChange.subscribe(rolesChanged);
-
     component.setRoleSelected(user, 'Billing', true);
     expect(component.rolesChanged(user)).toBe(true);
-    component.saveRoles(user);
+    await component.saveRolesActionFor(user)();
 
-    expect(rolesChanged).toHaveBeenCalledWith({ uid: 'user-1', roles: ['Billing'] });
+    expect(rolesAction).toHaveBeenCalledWith({ uid: 'user-1', roles: ['Billing'] });
   });
 
   it('always shows all editable role chips, including for the owner', () => {

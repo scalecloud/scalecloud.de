@@ -5,8 +5,11 @@ import { OpenCloudSpaceMembers } from './opencloud-space-members';
 describe('OpenCloudSpaceMembers', () => {
   let fixture: ComponentFixture<OpenCloudSpaceMembers>;
   let component: OpenCloudSpaceMembers;
+  const addMemberAction = vi.fn().mockResolvedValue(undefined);
+  const removeMemberAction = vi.fn().mockResolvedValue(undefined);
 
   beforeEach(async () => {
+    vi.clearAllMocks();
     await TestBed.configureTestingModule({ imports: [OpenCloudSpaceMembers] }).compileComponents();
     fixture = TestBed.createComponent(OpenCloudSpaceMembers);
     component = fixture.componentInstance;
@@ -17,41 +20,34 @@ describe('OpenCloudSpaceMembers', () => {
       memberCount: 1,
       members: [{ permissionID: 'permission-1', uid: 'existing-person' }],
     });
+    fixture.componentRef.setInput('addMemberAction', addMemberAction);
+    fixture.componentRef.setInput('removeMemberAction', removeMemberAction);
     fixture.detectChanges();
   });
 
-  it('adds an existing OpenCloud user by email', () => {
-    const added = vi.fn();
-    component.addMember.subscribe(added);
+  it('adds an existing OpenCloud user by email', async () => {
     component.email.set(' new@example.com ');
-    const preventDefault = vi.fn();
 
-    component.submitAddMember({ preventDefault } as unknown as Event);
+    await component.submitAddMemberAction();
 
-    expect(preventDefault).toHaveBeenCalled();
-    expect(added).toHaveBeenCalledWith({ spaceID: 'space-1', email: 'new@example.com' });
+    expect(addMemberAction).toHaveBeenCalledWith({ spaceID: 'space-1', email: 'new@example.com' });
     expect(component.email()).toBe('');
   });
 
-  it('does not add a member while busy', () => {
-    const added = vi.fn();
-    component.addMember.subscribe(added);
+  it('does not add a member while busy', async () => {
     component.email.set('new@example.com');
     fixture.componentRef.setInput('busy', true);
     fixture.detectChanges();
 
-    component.submitAddMember({ preventDefault: vi.fn() } as unknown as Event);
+    await expect(component.submitAddMemberAction()).rejects.toThrow('Provide an email address.');
 
-    expect(added).not.toHaveBeenCalled();
+    expect(addMemberAction).not.toHaveBeenCalled();
   });
 
-  it('does not add an empty email', () => {
-    const added = vi.fn();
-    component.addMember.subscribe(added);
+  it('does not add an empty email', async () => {
+    await expect(component.submitAddMemberAction()).rejects.toThrow('Provide an email address.');
 
-    component.submitAddMember({ preventDefault: vi.fn() } as unknown as Event);
-
-    expect(added).not.toHaveBeenCalled();
+    expect(addMemberAction).not.toHaveBeenCalled();
   });
 
   it('paginates long member lists', () => {

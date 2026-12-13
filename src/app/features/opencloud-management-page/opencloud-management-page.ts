@@ -31,6 +31,7 @@ import { PaymentMethodOverview } from '../dashboard-page/payment-method-overview
 import { BillingAddressOverview } from '../subscription-detail-page/billing-address-client/billing-address-overview/billing-address-overview';
 import { Invoices } from '../subscription-detail-page/invoices/invoices';
 import { BillingPortal } from '../subscription-detail-page/customer-portal/billing-portal';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-opencloud-management-page',
@@ -131,85 +132,74 @@ export class OpenCloudManagementPage implements OnInit {
     });
   }
 
-  inviteUser(request: Omit<OpenCloudInviteUserRequest, 'subscriptionID'>): void {
+  readonly inviteUser = (request: Omit<OpenCloudInviteUserRequest, 'subscriptionID'>): Promise<void> =>
     this.mutate(
       () => this.client.inviteUser({ ...request, subscriptionID: this.subscriptionID() }),
       'Invitation sent.',
       () => this.showForm.set(false),
     );
-  }
 
-  updateUserStorage(request: { uid: string; storageQuantity: number }): void {
+  readonly updateUserStorage = (request: { uid: string; storageQuantity: number }): Promise<void> =>
     this.mutate(
       () => this.client.updateUserStorage({ ...request, subscriptionID: this.subscriptionID() }),
       'Personal storage updated.',
     );
-  }
 
-  updateUserRoles(request: Omit<OpenCloudUpdateUserRolesRequest, 'subscriptionID'>): void {
+  readonly updateUserRoles = (request: Omit<OpenCloudUpdateUserRolesRequest, 'subscriptionID'>): Promise<void> =>
     this.mutate(
       () => this.client.updateUserRoles({ ...request, subscriptionID: this.subscriptionID() }),
       'User roles updated.',
     );
-  }
 
-  removeUser(request: Omit<OpenCloudRemoveUserRequest, 'subscriptionID'>): void {
+  readonly removeUser = (request: Omit<OpenCloudRemoveUserRequest, 'subscriptionID'>): Promise<void> =>
     this.mutate(
       () => this.client.removeUser({ ...request, subscriptionID: this.subscriptionID() }),
       'User removed from subscription.',
     );
-  }
 
-  updateUserAllocation(request: { uid: string; storageQuantity: number; isOwner: boolean }): void {
+  readonly updateUserAllocation = (request: { uid: string; storageQuantity: number; isOwner: boolean }): Promise<void> => {
     if (request.isOwner) {
-      this.updateOwnerStorage(request.storageQuantity);
-      return;
+      return this.updateOwnerStorage(request.storageQuantity);
     }
-    this.updateUserStorage(request);
-  }
+    return this.updateUserStorage(request);
+  };
 
-  updateOwnerStorage(storageQuantity: number): void {
+  readonly updateOwnerStorage = (storageQuantity: number): Promise<void> =>
     this.mutate(
       () => this.client.updateOwnerStorage({ storageQuantity, subscriptionID: this.subscriptionID() }),
       'Personal storage updated.',
     );
-  }
 
-  createSpace(request: Omit<OpenCloudCreateSpaceRequest, 'subscriptionID'>): void {
+  readonly createSpace = (request: Omit<OpenCloudCreateSpaceRequest, 'subscriptionID'>): Promise<void> =>
     this.mutate(
       () => this.client.createSpace({ ...request, subscriptionID: this.subscriptionID() }),
       'Space created.',
       () => this.showForm.set(false),
     );
-  }
 
-  updateSpaceStorage(request: { spaceID: string; storageQuantity: number }): void {
+  readonly updateSpaceStorage = (request: { spaceID: string; storageQuantity: number }): Promise<void> =>
     this.mutate(
       () => this.client.updateSpaceStorage({ ...request, subscriptionID: this.subscriptionID() }),
       'Space storage updated.',
     );
-  }
 
-  deleteSpace(request: Omit<OpenCloudDeleteSpaceRequest, 'subscriptionID'>): void {
+  readonly deleteSpace = (request: Omit<OpenCloudDeleteSpaceRequest, 'subscriptionID'>): Promise<void> =>
     this.mutate(
       () => this.client.deleteSpace({ ...request, subscriptionID: this.subscriptionID() }),
       'Space deleted.',
     );
-  }
 
-  addSpaceMember(request: Omit<OpenCloudAddSpaceMemberRequest, 'subscriptionID'>): void {
+  readonly addSpaceMember = (request: Omit<OpenCloudAddSpaceMemberRequest, 'subscriptionID'>): Promise<void> =>
     this.mutate(
       () => this.client.addSpaceMember({ ...request, subscriptionID: this.subscriptionID() }),
       'User added to space.',
     );
-  }
 
-  removeSpaceMember(request: Omit<OpenCloudRemoveSpaceMemberRequest, 'subscriptionID'>): void {
+  readonly removeSpaceMember = (request: Omit<OpenCloudRemoveSpaceMemberRequest, 'subscriptionID'>): Promise<void> =>
     this.mutate(
       () => this.client.removeSpaceMember({ ...request, subscriptionID: this.subscriptionID() }),
       'User removed from space.',
     );
-  }
 
   onTabChange(): void {
     this.showForm.set(false);
@@ -227,37 +217,37 @@ export class OpenCloudManagementPage implements OnInit {
     this.showForm.set(true);
   }
 
-  openBillingPortal(): void {
-    this.billingPortal.getBillingPortal().subscribe({
-      next: (portal) => window.open(portal.url, '_blank', 'noopener'),
-      error: (error: unknown) => {
-        this.log.error('OpenCloudManagementPage.openBillingPortal failed', error);
-        this.snackBar.error('Could not open billing settings. Please try again.');
-      },
-    });
-  }
+  readonly openBillingPortal = async (): Promise<void> => {
+    try {
+      const portal = await firstValueFrom(this.billingPortal.getBillingPortal());
+      window.open(portal.url, '_blank', 'noopener');
+    } catch (error: unknown) {
+      this.log.error('OpenCloudManagementPage.openBillingPortal failed', error);
+      this.snackBar.error('Could not open billing settings. Please try again.');
+      throw error;
+    }
+  };
 
-  private mutate(
+  private async mutate(
     action: () => Observable<unknown>,
     successMessage: string,
     onSuccess?: () => void,
     errorMessage = 'Could not update OpenCloud storage. Please try again.',
-  ): void {
-    if (this.busy()) return;
+  ): Promise<void> {
+    if (this.busy()) throw new Error('An OpenCloud update is already in progress.');
     this.busy.set(true);
     this.snackBar.infoDuration('Changes are being saved', 0);
-    action().subscribe({
-      next: () => {
-        this.snackBar.info(successMessage);
-        onSuccess?.();
-        this.loadOverview(false);
-      },
-      error: (error: unknown) => {
-        this.log.error('OpenCloud storage update failed', error);
-        this.snackBar.error(errorMessage);
-        this.busy.set(false);
-      },
-    });
+    try {
+      await firstValueFrom(action());
+      this.snackBar.info(successMessage);
+      onSuccess?.();
+      this.loadOverview(false);
+    } catch (error: unknown) {
+      this.log.error('OpenCloud storage update failed', error);
+      this.snackBar.error(errorMessage);
+      this.busy.set(false);
+      throw error;
+    }
   }
 
   private subscriptionID(): string {

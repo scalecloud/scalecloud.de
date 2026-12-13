@@ -6,19 +6,19 @@
   </header>
 
   <mat-card class="sc-card">
-    @if (state() === 'loading-preview' || state() === 'claiming') {
+    @if (state() === 'loading-preview') {
       <mat-progress-bar mode="indeterminate"></mat-progress-bar>
       <mat-card-content class="status-content">
         <mat-spinner diameter="36"></mat-spinner>
         <div>
-          <h2>{{ state() === 'claiming' ? 'Claiming your seat' : 'Checking your invitation' }}</h2>
-          <p>{{ state() === 'claiming' ? 'Please wait while your invitation is claimed.' : 'Loading invitation details.' }}</p>
+          <h2>Checking your invitation</h2>
+          <p>Loading invitation details.</p>
         </div>
       </mat-card-content>
     }
 
     @if (preview(); as invitation) {
-      @if (state() !== 'loading-preview' && state() !== 'claiming') {
+      @if (state() !== 'loading-preview') {
         <mat-card-header class="product-heading">
             <span aria-hidden="true">
               <mat-icon>{{ state() === 'success' ? 'check_circle' : 'mail' }}</mat-icon>
@@ -70,13 +70,19 @@
       <mat-card-title><mat-icon aria-hidden="true">cloud_off</mat-icon> Invitation could not be loaded</mat-card-title>
       </mat-card-header>
       <mat-card-content><p>There was a temporary problem loading this invitation. Please try again.</p></mat-card-content>
-      <mat-card-actions><button mat-raised-button color="primary" (click)="loadPreview()">Retry</button></mat-card-actions>
+      <mat-card-actions>
+        <app-async-button label="Retry" loadingLabel="Checking invitation…" successLabel="Loaded"
+          errorLabel="Retry" icon="refresh" [action]="retryPreview" />
+      </mat-card-actions>
     }
 
     @if (state() === 'preview-ready') {
       @if (auth.resolved()) {
         @if (auth.isAuthenticated()) {
-          <mat-card-actions><button mat-raised-button color="primary" (click)="claimInvitation()">Claim invitation</button></mat-card-actions>
+          <mat-card-actions>
+            <app-async-button label="Claim invitation" loadingLabel="Claiming your seat…" successLabel="Claimed"
+              errorLabel="Retry claim" icon="check" [action]="claimInvitation" [resetAfter]="0" />
+          </mat-card-actions>
         } @else {
           <mat-card-actions><button mat-raised-button color="primary" (click)="continueWithAuthentik()">Continue with Authentik</button></mat-card-actions>
         }
@@ -97,7 +103,10 @@
     }
     @if (state() === 'claim-temporary-failure') {
       <mat-card-content><p>The claim could not be confirmed because of a temporary service problem. Retry with this same signed-in account.</p></mat-card-content>
-      <mat-card-actions><button mat-raised-button color="primary" (click)="retryClaim()">Retry claim</button></mat-card-actions>
+      <mat-card-actions>
+        <app-async-button label="Retry claim" loadingLabel="Claiming your seat…" successLabel="Claimed"
+          errorLabel="Retry claim" icon="refresh" [action]="claimInvitation" [resetAfter]="0" />
+      </mat-card-actions>
     }
     @if (state() === 'success') {
       <mat-card-content><p>Your seat has been added to the subscription.</p></mat-card-content>

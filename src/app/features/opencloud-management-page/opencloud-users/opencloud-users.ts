@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, signal } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
-import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatChipListbox, MatChipOption } from '@angular/material/chips';
@@ -9,16 +9,22 @@ import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatCard, MatCardContent, MatCardHeader, MatCardTitle } from '@angular/material/card';
 import { Role, RoleDescriptions } from 'src/app/core/permission-store/roles';
 import { AvatarColors, avatarColorsForUid } from 'src/app/shared/avatar-colors';
-import { OpenCloudInviteUserRequest, OpenCloudPersonAllocation } from '../opencloud-management-model';
+import {
+  OpenCloudInviteUserRequest,
+  OpenCloudPersonAllocation,
+  OpenCloudRemoveUserRequest,
+  OpenCloudUpdateUserRolesRequest,
+} from '../opencloud-management-model';
 import { OpenCloudAllocationHeader } from '../opencloud-allocation-header/opencloud-allocation-header';
 import { OpenCloudStorageUsage } from '../opencloud-storage-usage/opencloud-storage-usage';
+import { AsyncButton } from 'src/app/shared/async-button/async-button';
 
 @Component({
   selector: 'app-opencloud-users',
   templateUrl: './opencloud-users.html',
   styleUrl: './opencloud-users.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIcon, MatButton, MatIconButton, MatPaginator, MatChipListbox, MatChipOption, MatTooltip, MatFormField, MatLabel, MatSuffix, MatInput, MatCard, MatCardContent, MatCardHeader, MatCardTitle, OpenCloudAllocationHeader, OpenCloudStorageUsage],
+  imports: [MatIcon, MatButton, MatPaginator, MatChipListbox, MatChipOption, MatTooltip, MatFormField, MatLabel, MatSuffix, MatInput, MatCard, MatCardContent, MatCardHeader, MatCardTitle, OpenCloudAllocationHeader, OpenCloudStorageUsage, AsyncButton],
 })
 export class OpenCloudUsers {
   readonly users = input.required<OpenCloudPersonAllocation[]>();
@@ -28,10 +34,10 @@ export class OpenCloudUsers {
   readonly storageUnit = input.required<string>();
   readonly busy = input(false);
   readonly showInviteForm = input(false);
-  readonly invite = output<Omit<OpenCloudInviteUserRequest, 'subscriptionID'>>();
-  readonly quantityChange = output<{ uid: string; storageQuantity: number; isOwner: boolean }>();
-  readonly rolesChange = output<{ uid: string; roles: string[] }>();
-  readonly removeUser = output<{ uid: string }>();
+  readonly inviteAction = input.required<(request: Omit<OpenCloudInviteUserRequest, 'subscriptionID'>) => Promise<void>>();
+  readonly allocationAction = input.required<(request: { uid: string; storageQuantity: number; isOwner: boolean }) => Promise<void>>();
+  readonly rolesAction = input.required<(request: Omit<OpenCloudUpdateUserRolesRequest, 'subscriptionID'>) => Promise<void>>();
+  readonly removeUserAction = input.required<(request: Omit<OpenCloudRemoveUserRequest, 'subscriptionID'>) => Promise<void>>();
   readonly email = signal('');
   readonly inviteQuantity = signal(1);
   readonly inviteRoles = signal<string[]>([]);
@@ -62,16 +68,17 @@ export class OpenCloudUsers {
     this.pageSize.set(event.pageSize);
   }
 
-  submitInvite(event: Event): void {
-    event.preventDefault();
+  readonly submitInviteAction = async (): Promise<void> => {
     const email = this.email().trim();
     const storageQuantity = Math.min(this.inviteQuantity(), this.availableQuantity());
-    if (!email || (storageQuantity === 0 && this.inviteRoles().length === 0)) return;
-    this.invite.emit({ email, storageQuantity, roles: [...this.inviteRoles()] });
+    if (!email || (storageQuantity === 0 && this.inviteRoles().length === 0)) {
+      throw new Error('Provide an email and storage allocation or at least one role.');
+    }
+    await this.inviteAction()({ email, storageQuantity, roles: [...this.inviteRoles()] });
     this.email.set('');
     this.inviteRoles.set([]);
     this.inviteQuantity.set(Math.min(1, this.availableQuantity()));
-  }
+  };
 
   setInviteQuantity(value: string): void {
     const parsed = Number(value);
@@ -80,16 +87,24 @@ export class OpenCloudUsers {
     }
   }
 
-  adjustUser(user: OpenCloudPersonAllocation, change: number): void {
-    const next = user.storageQuantity + change;
-    if (next < 0 || next > user.storageQuantity + this.availableQuantity()) return;
-    this.quantityChange.emit({ uid: user.uid, storageQuantity: next, isOwner: user.isOwner });
+  allocationActionFor(user: OpenCloudPersonAllocation, change: number): () => Promise<void> {
+    return async () => {
+      const next = user.storageQuantity + change;
+      if (next < 0 || next > user.storageQuantity + this.availableQuantity()) {
+        throw new Error('Storage allocation is outside the available range.');
+      }
+      await this.allocationAction()({ uid: user.uid, storageQuantity: next, isOwner: user.isOwner });
+    };
   }
 
-  assignFirstUnit(user: OpenCloudPersonAllocation): void {
-    if (user.storageQuantity === 0 && this.availableQuantity() >= 1) {
-      this.quantityChange.emit({ uid: user.uid, storageQuantity: 1, isOwner: user.isOwner });
-    }
+  assignFirstUnitActionFor(user: OpenCloudPersonAllocation): () => Promise<void> {
+    return async () => {
+      if (user.storageQuantity === 0 && this.availableQuantity() >= 1) {
+        await this.allocationAction()({ uid: user.uid, storageQuantity: 1, isOwner: user.isOwner });
+      } else {
+        throw new Error('No storage unit is available to assign.');
+      }
+    };
   }
 
   roleOptions(user: OpenCloudPersonAllocation): string[] {
@@ -132,9 +147,17 @@ export class OpenCloudUsers {
     return original.length !== selected.length || selected.some((role) => !original.includes(role));
   }
 
-  saveRoles(user: OpenCloudPersonAllocation): void {
-    if (user.isOwner || !this.rolesChanged(user) || this.busy()) return;
-    this.rolesChange.emit({ uid: user.uid, roles: [...this.selectedRoles(user)] });
+  saveRolesActionFor(user: OpenCloudPersonAllocation): () => Promise<void> {
+    return async () => {
+      if (user.isOwner || !this.rolesChanged(user) || this.busy()) {
+        throw new Error('There are no role changes to save.');
+      }
+      await this.rolesAction()({ uid: user.uid, roles: [...this.selectedRoles(user)] });
+    };
+  }
+
+  removeUserActionFor(user: OpenCloudPersonAllocation): () => Promise<void> {
+    return () => this.removeUserAction()({ uid: user.uid });
   }
 
   cancelRoleChanges(user: OpenCloudPersonAllocation): void {

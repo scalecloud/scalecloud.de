@@ -74,10 +74,6 @@ describe('AddSeatPage', () => {
     expect(component.selectedRoles()).toEqual([]);
   });
 
-  it('should initialise isSubmitting as false', () => {
-    expect(component.isSubmitting()).toBe(false);
-  });
-
   // ─── inviteUserRoles ────────────────────────────────────────────────────────
 
   it('should not include the Owner role', () => {
@@ -259,31 +255,21 @@ describe('AddSeatPage', () => {
     );
   });
 
-  it('should reset isSubmitting to false after a successful request', async () => {
-    addSeatClient.addSeat.mockReturnValue(of(makeSuccessReply()));
-    component.email.setValue('user@example.com');
-
-    await component.addSeat();
-
-    expect(component.isSubmitting()).toBe(false);
-  });
-
-  it('should set isSubmitting to true while the request is in flight', async () => {
+  it('shows the async button loading and disabled while the request is in flight', async () => {
     const subject = new Subject<AddSeatReply>();
     addSeatClient.addSeat.mockReturnValue(subject.asObservable());
     component.email.setValue('user@example.com');
+    fixture.detectChanges();
 
-    const addSeatPromise = component.addSeat();
-
-    // The component is awaiting firstValueFrom while the request is pending.
-    await fixture.whenStable();
-    expect(component.isSubmitting()).toBe(true);
+    const button = fixture.nativeElement.querySelector('app-async-button button') as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+    expect(button.disabled).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Sending invitation');
 
     subject.next(makeSuccessReply());
     subject.complete();
-    await addSeatPromise;
-
-    expect(component.isSubmitting()).toBe(false);
+    await fixture.whenStable();
   });
 
   // ─── addSeat – failure path ──────────────────────────────────────────────────
@@ -292,7 +278,7 @@ describe('AddSeatPage', () => {
     addSeatClient.addSeat.mockReturnValue(of(makeFailReply('fail@example.com')));
     component.email.setValue('fail@example.com');
 
-    await component.addSeat();
+    await expect(component.addSeat()).rejects.toThrow('Invitation could not be sent.');
 
     expect(snackBar.error).toHaveBeenCalledWith(
       'Could not send invitation to fail@example.com. Please retry.',
@@ -300,50 +286,29 @@ describe('AddSeatPage', () => {
     expect(returnUrl.openReturnURL).not.toHaveBeenCalled();
   });
 
-  it('should reset isSubmitting to false after a failed reply', async () => {
-    addSeatClient.addSeat.mockReturnValue(of(makeFailReply()));
-    component.email.setValue('user@example.com');
-
-    await component.addSeat();
-
-    expect(component.isSubmitting()).toBe(false);
-  });
-
   it('should show error snackbar and log when the HTTP request throws', async () => {
     addSeatClient.addSeat.mockReturnValue(throwError(() => new Error('Network error')));
     component.email.setValue('user@example.com');
 
-    await component.addSeat();
+    await expect(component.addSeat()).rejects.toThrow('Network error');
 
     expect(snackBar.error).toHaveBeenCalledWith(
       'An unexpected error occurred. Please try again.',
     );
     expect(log.error).toHaveBeenCalled();
-    expect(component.isSubmitting()).toBe(false);
   });
 
   it('should show generic error snackbar when no subscriptionID is present', async () => {
     activatedRouteStub.snapshot.paramMap.get.mockReturnValue(null);
     component.email.setValue('user@example.com');
 
-    await component.addSeat();
+    await expect(component.addSeat()).rejects.toThrow('Subscription ID is missing.');
 
     expect(snackBar.error).toHaveBeenCalledWith(
       'Currently not possible to invite a user. Please try again later.',
     );
     expect(returnUrl.openReturnURL).toHaveBeenCalledWith('/dashboard');
     expect(addSeatClient.addSeat).not.toHaveBeenCalled();
-
-    activatedRouteStub.snapshot.paramMap.get.mockReturnValue(SUBSCRIPTION_ID);
-  });
-
-  it('should not set isSubmitting when subscriptionID is missing', async () => {
-    activatedRouteStub.snapshot.paramMap.get.mockReturnValue(null);
-    component.email.setValue('user@example.com');
-
-    await component.addSeat();
-
-    expect(component.isSubmitting()).toBe(false);
 
     activatedRouteStub.snapshot.paramMap.get.mockReturnValue(SUBSCRIPTION_ID);
   });

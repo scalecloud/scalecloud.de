@@ -19,6 +19,8 @@ import { Log } from 'src/app/core/logging/log';
 import { ReturnUrl } from 'src/app/core/redirect/return-url';
 import { SnackBar } from 'src/app/core/snackbar/snack-bar';
 import { PermissionStore } from 'src/app/core/permission-store/permission-store';
+import { AsyncButton } from 'src/app/shared/async-button/async-button';
+import { firstValueFrom } from 'rxjs';
 
 /**
  * Typed shape of the billing address form.
@@ -62,6 +64,7 @@ interface BillingAddressFormControls {
     CountryInput,
     MatCardActions,
     MatButton,
+    AsyncButton,
     LoadingFailed,
   ],
 })
@@ -199,7 +202,7 @@ export class BillingAddressDetailPage implements OnInit {
     this.serviceStatus.set(ServiceStatus.Success);
   }
 
-  onSubmit(): void {
+  readonly onSubmit = async (): Promise<void> => {
     this.submitted.set(true);
     if (this.form.invalid) {
       return;
@@ -209,7 +212,7 @@ export class BillingAddressDetailPage implements OnInit {
     if (!subscriptionID) {
       this.snackBar.error('Currently not possible update billing address. Please try again later.');
       this.returnUrl.openReturnURL('/dashboard');
-      return;
+      throw new Error('Subscription ID is missing.');
     }
 
     const address: Address = {
@@ -226,21 +229,19 @@ export class BillingAddressDetailPage implements OnInit {
       phone: this.f.phone.value,
     };
 
-    this.billingAddress.updateBillingAddress(updateBillingAddressRequest).subscribe({
-      next: (reply) => {
-        if (reply.subscriptionID) {
-          this.snackBar.info('Billing address updated.');
-          this.returnUrl.openReturnURL('/dashboard');
-        } else {
-          this.snackBar.error('Could not update billing address. Please retry.');
-        }
-      },
-      error: (error) => {
-        this.log.error('updateBillingAddress failed: ' + error);
-        this.snackBar.error('Could not update billing address. Please retry.');
-      },
-    });
-  }
+    try {
+      const reply = await firstValueFrom(this.billingAddress.updateBillingAddress(updateBillingAddressRequest));
+      if (!reply.subscriptionID) {
+        throw new Error('Billing address update was not confirmed.');
+      }
+      this.snackBar.info('Billing address updated.');
+      this.returnUrl.openReturnURL('/dashboard');
+    } catch (error: unknown) {
+      this.log.error('updateBillingAddress failed', error);
+      this.snackBar.error('Could not update billing address. Please retry.');
+      throw error;
+    }
+  };
 
   cancel(): void {
     this.returnUrl.openReturnURL('/dashboard');

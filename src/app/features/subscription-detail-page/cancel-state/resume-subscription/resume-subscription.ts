@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -9,6 +9,7 @@ import { ISubscriptionResumeReply, ISubscriptionResumeRequest } from './subscrip
 import { Log } from 'src/app/core/logging/log';
 import { SnackBar } from 'src/app/core/snackbar/snack-bar';
 import { ResumeSubscriptionClient } from './resume-subscription-client';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-resume-subscription',
@@ -23,46 +24,40 @@ export class ResumeSubscription {
   private readonly snackBar = inject(SnackBar);
   private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
-  private readonly destroyRef = takeUntilDestroyed();
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly reloadSubscriptionDetail = output<void>();
 
   openConfirmDialog(): void {
-    this.dialog
-      .open(ConfirmResumeSubscription)
-      .afterClosed()
-      .pipe(this.destroyRef)
-      .subscribe((resume: boolean) => {
-        if (resume) {
-          this.resumeSubscription();
-        }
-      });
+    this.dialog.open(ConfirmResumeSubscription, { data: this.resumeSubscription });
   }
 
-  resumeSubscription(): void {
+  readonly resumeSubscription = async (): Promise<void> => {
     const subscriptionID = this.route.snapshot.paramMap.get('subscriptionID');
 
     if (subscriptionID == null) {
       this.log.error('ResumeSubscriptionComponent.resumeSubscription: id is null');
-      return;
+      throw new Error('Subscription ID is missing.');
     }
 
     const request: ISubscriptionResumeRequest = { subscriptionID };
 
-    this.resumeSubscriptionClient
-      .resumeSubscription(request)
-      .pipe(this.destroyRef)
-      .subscribe((reply: ISubscriptionResumeReply) => {
-        if (reply == null) {
-          this.log.error(
-            'ResumeSubscriptionComponent.resumeSubscription: reply is null',
-          );
-        } else if (reply.cancel_at_period_end) {
-          this.snackBar.error('Your Subscription is still canceled.');
-        } else {
-          this.snackBar.info('Your Subscription has been resumed.');
-          this.reloadSubscriptionDetail.emit();
-        }
-      });
-  }
+    try {
+      const reply: ISubscriptionResumeReply = await firstValueFrom(
+        this.resumeSubscriptionClient.resumeSubscription(request).pipe(takeUntilDestroyed(this.destroyRef)),
+      );
+      if (reply == null) {
+        throw new Error('Resume response was empty.');
+      }
+      if (reply.cancel_at_period_end) {
+        this.snackBar.error('Your Subscription is still canceled.');
+        throw new Error('Subscription remains scheduled for cancellation.');
+      }
+      this.snackBar.info('Your Subscription has been resumed.');
+      this.reloadSubscriptionDetail.emit();
+    } catch (error: unknown) {
+      this.log.error('ResumeSubscriptionComponent.resumeSubscription failed', error);
+      throw error;
+    }
+  };
 }

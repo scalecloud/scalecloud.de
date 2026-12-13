@@ -9,7 +9,7 @@
   </mat-card-subtitle>
 </mat-card-header>
 <mat-card-content>
-  <form (ngSubmit)="subscribeToNewsletter()" class="newsletter-form">
+  <form (ngSubmit)="$event.preventDefault()" class="newsletter-form">
     <mat-form-field appearance="outline" class="email-field">
       <mat-label id="newsletter-email-label">Enter your E-Mail</mat-label>
       <input matInput id="newsletter-email" placeholder="pat@example.com" [formControl]="email" aria-labelledby="newsletter-email-label" (blur)="updateErrorMessage()"
@@ -24,10 +24,9 @@
         }
       </mat-form-field>
       <div class="action-container">
-        <button mat-flat-button color="primary" type="submit" [disabled]="email.invalid || email.disabled">
-          Subscribe
-          <mat-icon>send</mat-icon>
-        </button>
+        <app-async-button type="submit" label="Subscribe" loadingLabel="Subscribing…"
+          successLabel="Check your email" errorLabel="Retry subscription" icon="send"
+          [disabled]="email.invalid || email.disabled" [action]="subscribeToNewsletter" />
         <p class="privacy-disclaimer">
           By subscribing, you agree to our
           <a routerLink="/privacy-policy">Privacy Policy</a>.

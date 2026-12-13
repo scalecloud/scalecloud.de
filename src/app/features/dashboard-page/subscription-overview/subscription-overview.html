@@ -7,15 +7,15 @@
                     <div class="subscription-title">
                         <mat-card-title>
                             @if (editingCustomName()) {
-                                <form class="custom-name-form" (submit)="saveCustomName($event)">
+                                <form class="custom-name-form" (submit)="$event.preventDefault()">
                                     <mat-form-field appearance="outline" subscriptSizing="dynamic">
                                         <mat-label>Custom subscription name</mat-label>
                                         <input matInput maxlength="80" [value]="customNameDraft()"
                                             (input)="customNameDraft.set($any($event.target).value)">
                                     </mat-form-field>
-                                    <button mat-icon-button type="submit" aria-label="Save custom subscription name">
-                                        <mat-icon>check</mat-icon>
-                                    </button>
+                                    <app-async-button type="submit" icon="check" label="Save custom subscription name"
+                                        loadingLabel="Saving name" successLabel="Name saved" errorLabel="Retry saving name"
+                                        [compact]="true" [action]="saveCustomName" [resetAfter]="0" />
                                     <button mat-icon-button type="button" aria-label="Cancel editing custom subscription name"
                                         (click)="cancelEditingCustomName()"><mat-icon>close</mat-icon></button>
                                 </form>

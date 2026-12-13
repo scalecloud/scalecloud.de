@@ -253,14 +253,14 @@ describe('BillingAddressDetailPage', () => {
       await vi.waitFor(() => expect(component.serviceStatus()).toBe(ServiceStatus.Success));
     });
 
-    it('should mark the form as submitted', () => {
-      void component.onSubmit();
+    it('should mark the form as submitted', async () => {
+      await component.onSubmit();
       expect(component.submitted()).toBe(true);
     });
 
-    it('should not call updateBillingAddress when the form is invalid', () => {
+    it('should not call updateBillingAddress when the form is invalid', async () => {
       component.form.controls.name.setValue('');
-      void component.onSubmit();
+      await component.onSubmit();
       expect(billingAddressClientMock.updateBillingAddress).not.toHaveBeenCalled();
     });
 
@@ -275,7 +275,7 @@ describe('BillingAddressDetailPage', () => {
       expect(component.form.controls.phone.errors).toBeNull();
     });
 
-    it('should not call updateBillingAddress when the phone number fails the pattern check', () => {
+    it('should not call updateBillingAddress when the phone number fails the pattern check', async () => {
       component.form.setValue({
         name: 'John Smith',
         country: 'DE',
@@ -286,7 +286,7 @@ describe('BillingAddressDetailPage', () => {
         phone: 'not-a-phone-number',
       });
 
-      void component.onSubmit();
+      await component.onSubmit();
 
       expect(billingAddressClientMock.updateBillingAddress).not.toHaveBeenCalled();
     });
@@ -302,7 +302,7 @@ describe('BillingAddressDetailPage', () => {
         phone: '+49 000 000000',
       });
 
-      component.onSubmit();
+      await component.onSubmit();
 
       expect(billingAddressClientMock.updateBillingAddress).toHaveBeenCalledWith({
         subscriptionID: SUBSCRIPTION_ID,
@@ -329,7 +329,7 @@ describe('BillingAddressDetailPage', () => {
       component.form.controls.country.setValue('DE');
       component.form.controls.phone.setValue('+49 123456');
 
-      component.onSubmit();
+      await expect(component.onSubmit()).rejects.toThrow('Billing address update was not confirmed.');
 
       expect(snackBarMock.error).toHaveBeenCalledWith('Could not update billing address. Please retry.');
       expect(returnUrlMock.openReturnURL).not.toHaveBeenCalled();
@@ -346,7 +346,7 @@ describe('BillingAddressDetailPage', () => {
       component.form.controls.country.setValue('DE');
       component.form.controls.phone.setValue('+49 123456');
 
-      await component.onSubmit();
+      await expect(component.onSubmit()).rejects.toThrow('Subscription ID is missing.');
 
       expect(snackBarMock.error).toHaveBeenCalledWith(
         'Currently not possible update billing address. Please try again later.',
@@ -366,10 +366,11 @@ describe('BillingAddressDetailPage', () => {
       component.form.controls.country.setValue('DE');
       component.form.controls.phone.setValue('+49 123456');
 
-      component.onSubmit();
+      await expect(component.onSubmit()).rejects.toThrow('network error');
 
       expect(logMock.error).toHaveBeenCalledWith(
-        expect.stringContaining('updateBillingAddress failed'),
+        'updateBillingAddress failed',
+        expect.any(Error),
       );
       expect(snackBarMock.error).toHaveBeenCalledWith(
         'Could not update billing address. Please retry.',

@@ -7,6 +7,8 @@ import { MatCard, MatCardHeader, MatCardContent, MatCardActions, MatCardTitle, M
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { AsyncButton } from '../../shared/async-button/async-button';
+import { firstValueFrom } from 'rxjs';
 
 import { Auth } from '../../core/auth/auth';
 import { InvitationClient } from './invitation-client';
@@ -20,7 +22,6 @@ type ClaimPageState =
   | 'preview-ready'
   | 'preview-unavailable'
   | 'preview-temporary-failure'
-  | 'claiming'
   | 'claim-unauthorized'
   | 'claim-forbidden'
   | 'claim-unavailable'
@@ -32,7 +33,7 @@ type ClaimPageState =
   templateUrl: './claim-invite-page.html',
   styleUrl: './claim-invite-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButton, MatCard, MatCardHeader, MatCardActions, MatCardContent, MatCardTitle, MatCardSubtitle, MatIcon, MatProgressBar, MatProgressSpinner],
+  imports: [DatePipe, MatButton, MatCard, MatCardHeader, MatCardActions, MatCardContent, MatCardTitle, MatCardSubtitle, MatIcon, MatProgressBar, MatProgressSpinner, AsyncButton],
 })
 export class ClaimInvitePage implements OnInit {
   readonly auth = inject(Auth);
@@ -92,42 +93,54 @@ export class ClaimInvitePage implements OnInit {
     });
   }
 
+  readonly retryPreview = async (): Promise<void> => {
+    if (!this.token) {
+      this.state.set('preview-unavailable');
+      throw new Error('Invitation token is missing.');
+    }
+
+    try {
+      this.preview.set(await firstValueFrom(this.invitationClient.preview(this.token)));
+      this.state.set('preview-ready');
+    } catch (error: unknown) {
+      this.state.set(isTemporaryFailure(error) ? 'preview-temporary-failure' : 'preview-unavailable');
+      throw error;
+    }
+  };
+
   continueWithAuthentik(): void {
     this.auth.login(CLAIM_ROUTE);
   }
 
-  claimInvitation(): void {
+  readonly claimInvitation = async (): Promise<void> => {
     if (!this.token || !this.auth.isAuthenticated()) {
       this.continueWithAuthentik();
       return;
     }
 
-    this.state.set('claiming');
-    this.invitationClient.claim(this.token).subscribe({
-      next: reply => {
-        this.claimReply.set(reply);
-        this.state.set('success');
-        try {
-          sessionStorage.removeItem(PENDING_INVITATION_KEY);
-        } catch {
-          // The token is no longer needed in memory after a successful claim.
-        }
-        this.token = null;
-      },
-      error: error => {
-        const status = getHttpStatus(error);
-        if (status === 401) {
-          this.state.set('claim-unauthorized');
-        } else if (status === 403) {
-          this.state.set('claim-forbidden');
-        } else if (status === 404) {
-          this.state.set('claim-unavailable');
-        } else {
-          this.state.set('claim-temporary-failure');
-        }
-      },
-    });
-  }
+    try {
+      this.claimReply.set(await firstValueFrom(this.invitationClient.claim(this.token)));
+      this.state.set('success');
+      try {
+        sessionStorage.removeItem(PENDING_INVITATION_KEY);
+      } catch {
+        // The token is no longer needed in memory after a successful claim.
+      }
+      this.token = null;
+    } catch (error: unknown) {
+      const status = getHttpStatus(error);
+      if (status === 401) {
+        this.state.set('claim-unauthorized');
+      } else if (status === 403) {
+        this.state.set('claim-forbidden');
+      } else if (status === 404) {
+        this.state.set('claim-unavailable');
+      } else {
+        this.state.set('claim-temporary-failure');
+      }
+      throw error;
+    }
+  };
 
   signInAgain(): void {
     this.auth.login(CLAIM_ROUTE);
@@ -135,12 +148,6 @@ export class ClaimInvitePage implements OnInit {
 
   switchAccount(): void {
     this.auth.switchAccount(CLAIM_ROUTE);
-  }
-
-  retryClaim(): void {
-    if (this.state() === 'claim-temporary-failure') {
-      this.claimInvitation();
-    }
   }
 
   openSubscription(): void {

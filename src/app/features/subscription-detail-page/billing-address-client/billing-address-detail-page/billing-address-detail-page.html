@@ -44,7 +44,7 @@
   </mat-card-header>
   <mat-divider></mat-divider>
   <mat-card-content>
-    <form id="billing-address-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+    <form id="billing-address-form" [formGroup]="form" (ngSubmit)="$event.preventDefault()">
       <mat-form-field>
         <mat-label id="billing-name-label">Name</mat-label>
         <input matInput id="billing-name" aria-labelledby="billing-name-label" formControlName="name">
@@ -92,8 +92,9 @@
     </form>
   </mat-card-content>
   <mat-card-actions>
-    <button class="update-button" type="submit" form="billing-address-form" mat-flat-button
-      color="primary"><mat-icon>sync_alt</mat-icon>Update</button>
+    <app-async-button class="update-button" type="submit" form="billing-address-form"
+      label="Update" loadingLabel="Updating billing address…" successLabel="Address updated"
+      errorLabel="Retry update" icon="sync_alt" [action]="onSubmit" [disabled]="form.invalid" [resetAfter]="0" />
     <button class="cancel-button" type="button" (click)="cancel()" mat-stroked-button
       color="accent"><mat-icon>cancel</mat-icon>Cancel</button>
   </mat-card-actions>

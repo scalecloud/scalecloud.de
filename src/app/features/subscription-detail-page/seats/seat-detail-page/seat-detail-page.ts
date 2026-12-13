@@ -37,6 +37,8 @@ import { ReturnUrl } from 'src/app/core/redirect/return-url';
 import { SnackBar } from 'src/app/core/snackbar/snack-bar';
 import { SeatDetailClient } from './seat-detail-client';
 import { Role, RoleDescriptions } from 'src/app/core/permission-store/roles';
+import { AsyncButton } from 'src/app/shared/async-button/async-button';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-seat-detail-page',
@@ -59,6 +61,7 @@ import { Role, RoleDescriptions } from 'src/app/core/permission-store/roles';
     ReactiveFormsModule,
     MatChipOption,
     MatButton,
+    AsyncButton,
   ],
 })
 export class SeatDetailPage implements OnInit {
@@ -71,6 +74,7 @@ export class SeatDetailPage implements OnInit {
 
   // ── State ─────────────────────────────────────────────────────────────────
   readonly loading = signal(false);
+  readonly saving = signal(false);
   readonly error = signal(false);
   readonly seatDetailReply = signal<SeatDetailReply | null>(null);
 
@@ -95,10 +99,10 @@ export class SeatDetailPage implements OnInit {
     return pending.some((r) => !originalSet.has(r));
   });
 
-  readonly canUpdate = computed(() => !this.loading() && this.rolesChanged());
+  readonly canUpdate = computed(() => !this.loading() && !this.saving() && this.rolesChanged());
 
   readonly canDelete = computed(
-    () => !this.loading() && this.amIAdministrator() && !this.isSelectedOwner()
+    () => !this.loading() && !this.saving() && this.amIAdministrator() && !this.isSelectedOwner()
   );
 
   readonly isOwnerToggleDisabled = computed(
@@ -176,65 +180,73 @@ export class SeatDetailPage implements OnInit {
   }
 
   // ── Actions ───────────────────────────────────────────────────────────────
-  updateSeat(): void {
+  readonly updateSeat = async (): Promise<void> => {
     if (!this.canUpdate()) {
       this.snackBar.info('Nothing to update.');
       return;
     }
 
     const selectedSeat = this.seatDetailReply()?.selectedSeat;
-    if (!selectedSeat) return;
+    if (!selectedSeat) throw new Error('No user is selected for update.');
 
     const request: UpdateSeatDetailRequest = {
       seatUpdated: { ...selectedSeat, roles: [...this.pendingRoles()] },
     };
 
-    this.seatDetail.updateSeat(request).subscribe({
-      next: (reply) => {
-        if (reply.seat) {
-          this.snackBar.info('User updated.');
-          this.returnUrl.openReturnURL('/dashboard');
-        } else {
-          this.snackBar.error('Could not update user. Please try again later.');
-        }
-      },
-      error: (err) => {
-        this.log.error('updateSeat failed: ' + err);
-      },
-    });
-  }
+    this.saving.set(true);
+    try {
+      const reply = await firstValueFrom(this.seatDetail.updateSeat(request));
+      if (!reply.seat) {
+        throw new Error('Could not update user.');
+      }
+      this.snackBar.info('User updated.');
+      this.returnUrl.openReturnURL('/dashboard');
+    } catch (error: unknown) {
+      this.log.error('updateSeat failed', error);
+      this.snackBar.error('Could not update user. Please try again later.');
+      throw error;
+    } finally {
+      this.saving.set(false);
+    }
+  };
 
   cancel(): void {
     this.returnUrl.openReturnURL('/dashboard');
   }
 
-  deleteSeat(seatToDelete: Seat): void {
+  readonly deleteSelectedSeat = async (): Promise<void> => {
+    const seatToDelete = this.seatDetailReply()?.selectedSeat;
+    if (!seatToDelete) throw new Error('No user is selected for deletion.');
+    await this.deleteSeat(seatToDelete);
+  };
+
+  async deleteSeat(seatToDelete: Seat): Promise<void> {
     const subscriptionID = this.route.snapshot.paramMap.get('subscriptionID');
 
     if (!subscriptionID) {
       this.log.error('SeatDetailComponent.deleteSeat: subscriptionID is null');
       this.snackBar.error('Currently not possible to delete a user. Please try again later.');
       this.returnUrl.openReturnURL('/dashboard');
-      return;
+      throw new Error('Subscription ID is missing.');
     }
 
     const request: DeleteSeatRequest = { seatToDelete };
 
-    this.seatDetail.deleteSeat(request).subscribe({
-      next: (reply) => {
-        if (reply?.success) {
-          this.snackBar.info(`Removed ${reply.deletedSeat.email}.`);
-          this.returnUrl.openReturnURL('/dashboard');
-        } else {
-          this.snackBar.error(
-            `Could not remove ${seatToDelete?.email}. Please retry.`
-          );
-        }
-      },
-      error: (err) => {
-        this.log.error('deleteSeat failed: ' + err);
-      },
-    });
+    this.saving.set(true);
+    try {
+      const reply = await firstValueFrom(this.seatDetail.deleteSeat(request));
+      if (!reply?.success) {
+        throw new Error(`Could not remove ${seatToDelete.email}.`);
+      }
+      this.snackBar.info(`Removed ${reply.deletedSeat.email}.`);
+      this.returnUrl.openReturnURL('/dashboard');
+    } catch (error: unknown) {
+      this.log.error('deleteSeat failed', error);
+      this.snackBar.error(`Could not remove ${seatToDelete.email}. Please retry.`);
+      throw error;
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   // ── Keyboard accessibility ────────────────────────────────────────────────

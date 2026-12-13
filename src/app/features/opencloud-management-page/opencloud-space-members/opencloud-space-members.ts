@@ -1,23 +1,22 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
-import { MatIconButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, signal } from '@angular/core';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
-import { OpenCloudSpaceAllocation } from '../opencloud-management-model';
+import { OpenCloudAddSpaceMemberRequest, OpenCloudRemoveSpaceMemberRequest, OpenCloudSpaceAllocation } from '../opencloud-management-model';
+import { AsyncButton } from 'src/app/shared/async-button/async-button';
 
 @Component({
   selector: 'app-opencloud-space-members',
   templateUrl: './opencloud-space-members.html',
   styleUrl: './opencloud-space-members.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconButton, MatIcon, MatFormField, MatLabel, MatInput, MatPaginator],
+  imports: [MatFormField, MatLabel, MatInput, MatPaginator, AsyncButton],
 })
 export class OpenCloudSpaceMembers {
   readonly space = input.required<OpenCloudSpaceAllocation>();
   readonly busy = input(false);
-  readonly addMember = output<{ spaceID: string; email: string }>();
-  readonly removeMember = output<{ spaceID: string; permissionID: string }>();
+  readonly addMemberAction = input.required<(request: Omit<OpenCloudAddSpaceMemberRequest, 'subscriptionID'>) => Promise<void>>();
+  readonly removeMemberAction = input.required<(request: Omit<OpenCloudRemoveSpaceMemberRequest, 'subscriptionID'>) => Promise<void>>();
   readonly email = signal('');
   readonly pageSize = signal(5);
   readonly pageIndex = linkedSignal({
@@ -34,11 +33,14 @@ export class OpenCloudSpaceMembers {
     this.pageSize.set(event.pageSize);
   }
 
-  submitAddMember(event: Event): void {
-    event.preventDefault();
+  readonly submitAddMemberAction = async (): Promise<void> => {
     const email = this.email().trim();
-    if (this.busy() || !email) return;
-    this.addMember.emit({ spaceID: this.space().id, email });
+    if (this.busy() || !email) throw new Error('Provide an email address.');
+    await this.addMemberAction()({ spaceID: this.space().id, email });
     this.email.set('');
+  };
+
+  removeMemberActionFor(permissionID: string): () => Promise<void> {
+    return () => this.removeMemberAction()({ spaceID: this.space().id, permissionID });
   }
 }

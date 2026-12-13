@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, input, computed, output, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, computed, signal } from '@angular/core';
 import { SubscriptionOverviewModel } from './subscription-overview-model';
 import { MatCard, MatCardHeader, MatCardTitle, MatCardSubtitle, MatCardContent, MatCardActions } from '@angular/material/card';
 import { MatDivider } from '@angular/material/divider';
@@ -11,6 +11,7 @@ import { MatInput } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 import { ProductType } from '../../products/product-model';
 import { SubscriptionStatusChip } from '../../../shared/subscription-status-chip/subscription-status-chip';
+import { AsyncButton } from '../../../shared/async-button/async-button';
 
 @Component({
   selector: 'app-subscription-overview',
@@ -22,6 +23,7 @@ import { SubscriptionStatusChip } from '../../../shared/subscription-status-chip
     MatDivider, MatList, MatListItem, MatListItemIcon,
     MatTooltip, MatIcon, MatButton, MatIconButton, MatFormField, MatLabel, MatInput,
     SubscriptionStatusChip,
+    AsyncButton,
     RouterLink,
   ],
 })
@@ -33,7 +35,7 @@ export class SubscriptionOverview {
 
   // Keep a `subscriptionOverviewModel` computed signal for backwards compatibility
   readonly subscriptionOverviewModel = computed(() => this.subscriptionOverview());
-  readonly customNameChange = output<{ subscriptionID: string; customName: string }>();
+  readonly updateCustomName = input.required<(request: { subscriptionID: string; customName: string }) => Promise<void>>();
   readonly editingCustomName = signal(false);
   readonly customNameDraft = signal('');
   readonly displayTitle = computed(() => {
@@ -69,11 +71,10 @@ export class SubscriptionOverview {
     this.editingCustomName.set(false);
   }
 
-  saveCustomName(event: Event): void {
-    event.preventDefault();
+  readonly saveCustomName = async (): Promise<void> => {
     const subscription = this.subscriptionOverviewModel();
     if (!subscription?.canEditCustomName) return;
-    this.customNameChange.emit({ subscriptionID: subscription.id, customName: this.customNameDraft() });
+    await this.updateCustomName()({ subscriptionID: subscription.id, customName: this.customNameDraft() });
     this.editingCustomName.set(false);
-  }
+  };
 }

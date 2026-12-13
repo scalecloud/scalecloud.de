@@ -2,6 +2,8 @@
   <p>Are you sure you want to cancel your subscription?</p>
 </mat-dialog-content>
 <mat-dialog-actions align="center">
-  <button mat-stroked-button color="primary" [mat-dialog-close]="true" data-testid="confirm-cancel-btn">Cancel Subscription</button>
+  <app-async-button appearance="tonal" label="Cancel Subscription" loadingLabel="Canceling subscription…"
+    successLabel="Subscription canceled" errorLabel="Retry cancellation" icon="cancel"
+    [action]="confirm" [resetAfter]="0" data-testid="confirm-cancel-btn" />
   <button mat-stroked-button mat-dialog-close data-testid="dismiss-btn">Cancel</button>
 </mat-dialog-actions>

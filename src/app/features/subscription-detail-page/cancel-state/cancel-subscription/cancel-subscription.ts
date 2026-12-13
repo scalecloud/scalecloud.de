@@ -9,6 +9,7 @@ import { MatIcon } from '@angular/material/icon';
 import { Auth } from 'src/app/core/auth/auth';
 import { Log } from 'src/app/core/logging/log';
 import { SnackBar } from 'src/app/core/snackbar/snack-bar';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-cancel-subscription',
@@ -29,35 +30,34 @@ export class CancelSubscription {
   readonly reloadSubscriptionDetail = output<void>();
 
   openConfirmDialog(): void {
-    const dialogRef = this.dialog.open(ConfirmCancelSubscription);
-    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-      if (confirmed) {
-        this.cancelSubscription();
-      }
-    });
+    this.dialog.open(ConfirmCancelSubscription, { data: this.cancelSubscription });
   }
 
-  cancelSubscription(): void {
+  readonly cancelSubscription = async (): Promise<void> => {
     const subscriptionID = this.route.snapshot.paramMap.get('subscriptionID');
     if (!subscriptionID) {
+      const error = new Error('Subscription ID is missing.');
       this.log.error('CancelSubscriptionComponent.cancelSubscription: id is null');
-      return;
+      throw error;
     }
 
     const request: SubscriptionCancelRequest = { subscriptionID };
 
-    this.cancelSubscriptionClient.cancelSubscription(request).subscribe({
-      next: (reply: SubscriptionCancelReply) => {
-        if (!reply) {
-          this.log.error('CancelSubscriptionComponent.cancelSubscription: reply is null');
-          return;
-        }
-        if (reply.cancel_at_period_end) {
-          const date = new Date(reply.cancel_at * 1000);
-          this.snackBar.info(`Your Subscription will cancel at: ${date}`);
-          this.reloadSubscriptionDetail.emit();
-        }
-      },
-    });
-  }
+    try {
+      const reply: SubscriptionCancelReply = await firstValueFrom(this.cancelSubscriptionClient.cancelSubscription(request));
+      if (!reply) {
+        throw new Error('Cancellation response was empty.');
+      }
+      if (!reply.cancel_at_period_end) {
+        throw new Error('Subscription cancellation was not confirmed.');
+      }
+      const date = new Date(reply.cancel_at * 1000);
+      this.snackBar.info(`Your Subscription will cancel at: ${date}`);
+      this.reloadSubscriptionDetail.emit();
+    } catch (error: unknown) {
+      this.log.error('CancelSubscriptionComponent.cancelSubscription failed', error);
+      this.snackBar.error('Could not cancel your subscription. Please try again.');
+      throw error;
+    }
+  };
 }

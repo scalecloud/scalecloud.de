@@ -49,6 +49,8 @@ async function setInput<T>(
 describe('SubscriptionOverview', () => {
   let component: SubscriptionOverview;
   let fixture:   ComponentFixture<SubscriptionOverview>;
+  const updateCustomName = vi.fn<(request: { subscriptionID: string; customName: string }) => Promise<void>>()
+    .mockResolvedValue(undefined);
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -60,6 +62,7 @@ describe('SubscriptionOverview', () => {
 
     fixture   = TestBed.createComponent(SubscriptionOverview);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('updateCustomName', updateCustomName);
     await fixture.whenStable();
   });
 
@@ -150,14 +153,12 @@ describe('SubscriptionOverview', () => {
       expect(text(fixture, 'mat-card-title')).toContain('Personal');
     });
 
-    it('emits the new custom name from the card editor', () => {
-      const onCustomNameChange = vi.fn();
-      component.customNameChange.subscribe(onCustomNameChange);
+    it('saves the new custom name through the supplied async action', async () => {
       component.startEditingCustomName();
       component.customNameDraft.set('Team storage');
-      component.saveCustomName(new Event('submit'));
+      await component.saveCustomName();
 
-      expect(onCustomNameChange).toHaveBeenCalledWith({
+      expect(updateCustomName).toHaveBeenCalledWith({
         subscriptionID: 'sub-123',
         customName: 'Team storage',
       });

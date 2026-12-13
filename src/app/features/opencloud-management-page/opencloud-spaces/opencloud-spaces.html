@@ -1,6 +1,6 @@
 <section class="space-panel" aria-label="Spaces">
   @if (showCreateForm()) {
-    <form class="create-form" (submit)="submitCreate($event)">
+    <form class="create-form" (submit)="$event.preventDefault()">
       <label class="field-label" for="space-name">Create a space</label>
       <div class="create-controls">
         <mat-form-field appearance="outline" class="space-name-field" subscriptSizing="dynamic">
@@ -17,9 +17,9 @@
             (change)="setInitialQuantity($any($event.target).value)">
           <span matSuffix>{{ storageAmount() }} {{ storageUnit() }}</span>
         </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="busy() || availableQuantity() < 1">
-          <mat-icon aria-hidden="true">add</mat-icon> Create
-        </button>
+        <app-async-button type="submit" label="Create" loadingLabel="Creating space…"
+          successLabel="Space created" errorLabel="Retry creation" icon="add"
+          [disabled]="busy() || availableQuantity() < 1" [action]="submitCreateAction" [resetAfter]="0" />
       </div>
       @if (availableQuantity() < 1) {
         <p class="form-hint">At least one unit must be available to create a space.</p>
@@ -37,21 +37,19 @@
               <div class="space-info">
                 <strong>{{ space.name }}</strong>
               </div>
-              <button mat-icon-button class="delete-space" type="button"
-                [attr.aria-label]="'Delete space ' + space.name" [disabled]="busy()"
-                (click)="deleteSpace.emit({ spaceID: space.id })">
-                <mat-icon aria-hidden="true">delete</mat-icon>
-              </button>
+              <app-async-button class="delete-space" appearance="tonal" [danger]="true" [compact]="true"
+                [label]="'Delete space ' + space.name" loadingLabel="Deleting space…"
+                successLabel="Space deleted" errorLabel="Retry deletion" icon="delete"
+                [disabled]="busy()" [action]="deleteSpaceActionFor(space)" [resetAfter]="0" />
             </div>
             <app-opencloud-storage-usage allocation-usage [label]="space.name"
               [storageQuantity]="space.storageQuantity" [usedQuantity]="space.usedQuantity ?? 0"
               [storageAmount]="storageAmount()" [storageUnit]="storageUnit()"
               [availableQuantity]="availableQuantity()" [busy]="busy()" [dailyUsage]="space.dailyUsage ?? []"
-              (quantityChange)="adjustSpace(space, $event)"
-              (assignFirstUnit)="quantityChange.emit({ spaceID: space.id, storageQuantity: 1 })" />
+              [decreaseAction]="allocationActionFor(space, -1)" [increaseAction]="allocationActionFor(space, 1)"
+              [assignAction]="assignFirstUnitActionFor(space)" />
             <app-opencloud-space-members allocation-details [space]="space"
-              [busy]="busy()" (addMember)="addMember.emit($event)"
-              (removeMember)="removeMember.emit($event)" />
+              [busy]="busy()" [addMemberAction]="addMemberAction()" [removeMemberAction]="removeMemberAction()" />
           </app-opencloud-allocation-header>
         </mat-card-content>
       </mat-card>

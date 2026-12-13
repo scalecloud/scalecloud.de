@@ -40,9 +40,8 @@
 
     <div class="flex-container">
       <div class="flex-item">
-        <button (click)="updateSeat()" mat-raised-button color="primary" [disabled]="!canUpdate()">
-          <mat-icon>check</mat-icon> Update
-        </button>
+        <app-async-button label="Update" loadingLabel="Updating user…" successLabel="User updated"
+          errorLabel="Retry update" icon="check" [action]="updateSeat" [disabled]="!canUpdate()" [resetAfter]="0" />
       </div>
       <div class="flex-item">
         <button mat-raised-button (click)="cancel()">
@@ -50,14 +49,9 @@
         </button>
       </div>
       <div class="flex-item">
-        <button
-          mat-raised-button
-          color="warn"
-          [disabled]="!canDelete()"
-          (click)="deleteSeat(seatDetailReply()!.selectedSeat)"
-        >
-          <mat-icon>delete</mat-icon> Delete
-        </button>
+        <app-async-button appearance="tonal" label="Delete" loadingLabel="Removing user…"
+          successLabel="User removed" errorLabel="Retry removal" icon="delete"
+          [action]="deleteSelectedSeat" [disabled]="!canDelete()" [resetAfter]="0" [danger]="true" />
       </div>
     </div>
   </mat-card-content>
