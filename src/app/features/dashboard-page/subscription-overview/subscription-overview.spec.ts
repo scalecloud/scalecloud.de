@@ -18,7 +18,9 @@ const MOCK_SUBSCRIPTION: SubscriptionOverviewModel = {
   productName:   'Pro Plan',
   productType:   'SaaS',
   storageAmount: 10,
+  subscriptionQuantity: 3,
   userCount:     3,
+  spaceCount:    0,
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -101,8 +103,18 @@ describe('SubscriptionOverview', () => {
       expect(sub?.productType).toBe('SaaS');
     });
 
-    it('calculates totalStorageAmount as storageAmount × userCount', () => {
+    it('calculates totalStorageAmount as storageAmount × subscription quantity', () => {
       expect(component.totalStorageAmount()).toBe(30); // 10 × 3
+    });
+
+    it('uses subscription quantity for storage when OpenCloud user count differs', async () => {
+      await setInput(fixture, 'subscriptionOverview', {
+        ...MOCK_SUBSCRIPTION,
+        productType: 'OpenCloud',
+        subscriptionQuantity: 12,
+        userCount: 3,
+      });
+      expect(component.totalStorageAmount()).toBe(120);
     });
 
     it('returns 0 for totalStorageAmount when storageAmount is 0', async () => {
@@ -110,13 +122,13 @@ describe('SubscriptionOverview', () => {
       expect(component.totalStorageAmount()).toBe(0);
     });
 
-    it('returns 0 for totalStorageAmount when userCount is 0', async () => {
-      await setInput(fixture, 'subscriptionOverview', { ...MOCK_SUBSCRIPTION, userCount: 0 });
+    it('returns 0 for totalStorageAmount when subscription quantity is 0', async () => {
+      await setInput(fixture, 'subscriptionOverview', { ...MOCK_SUBSCRIPTION, subscriptionQuantity: 0 });
       expect(component.totalStorageAmount()).toBe(0);
     });
 
     it('handles large values without overflow', async () => {
-      await setInput(fixture, 'subscriptionOverview', { ...MOCK_SUBSCRIPTION, storageAmount: 1_000, userCount: 1_000 });
+      await setInput(fixture, 'subscriptionOverview', { ...MOCK_SUBSCRIPTION, storageAmount: 1_000, subscriptionQuantity: 1_000 });
       expect(component.totalStorageAmount()).toBe(1_000_000);
     });
 
@@ -185,6 +197,26 @@ describe('SubscriptionOverview', () => {
       const items: NodeListOf<Element> = fixture.nativeElement.querySelectorAll('mat-list-item');
       const usersItem = Array.from(items).find(el => el.textContent?.includes('Users:'));
       expect(usersItem?.textContent).toContain('3');
+    });
+
+    it('renders OpenCloud spaces alongside its actual user count', async () => {
+      await setInput(fixture, 'subscriptionOverview', {
+        ...MOCK_SUBSCRIPTION,
+        productType: 'OpenCloud',
+        subscriptionQuantity: 12,
+        userCount: 3,
+        spaceCount: 2,
+      });
+      const items: NodeListOf<Element> = fixture.nativeElement.querySelectorAll('mat-list-item');
+      const usersItem = Array.from(items).find(el => el.textContent?.includes('Users:'));
+      const spacesItem = Array.from(items).find(el => el.textContent?.includes('Spaces:'));
+      expect(usersItem?.textContent).toContain('3');
+      expect(spacesItem?.textContent).toContain('2');
+    });
+
+    it('does not render a spaces count for non-OpenCloud subscriptions', () => {
+      const items: NodeListOf<Element> = fixture.nativeElement.querySelectorAll('mat-list-item');
+      expect(Array.from(items).some(el => el.textContent?.includes('Spaces:'))).toBe(false);
     });
 
     it('shows the "Active" chip for an active subscription', () => {

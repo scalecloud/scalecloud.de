@@ -21,7 +21,9 @@ const mockSubscriptions: SubscriptionOverviewModel[] = [
     productType: 'Type A',
     canEditCustomName: true,
     storageAmount: 100,
+    subscriptionQuantity: 5,
     userCount: 5,
+    spaceCount: 0,
   },
   {
     id: '2',
@@ -32,7 +34,9 @@ const mockSubscriptions: SubscriptionOverviewModel[] = [
     productType: 'Type B',
     canEditCustomName: false,
     storageAmount: 200,
+    subscriptionQuantity: 10,
     userCount: 10,
+    spaceCount: 0,
   },
 ];
 
@@ -102,6 +106,16 @@ describe('DashboardPage', () => {
   it('should populate reply with subscriptions', async () => {
     await fixture.whenStable();
     expect(component.reply()).toEqual(mockSubscriptions);
+  });
+
+  it('shows an empty state when no visible subscriptions are returned', async () => {
+    subscriptionOverviewClientMock.getSubscriptionsOverview.mockReturnValue(of([]));
+    fixture = TestBed.createComponent(DashboardPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('No active subscriptions to show.');
   });
 
   it('should produce the correct number of skeleton items', () => {

@@ -137,7 +137,8 @@ mat-icon {
   ));
 }
 
-:host([data-status='success']) button {
+:host([data-status='success']) button,
+:host(.role-chip[data-status='idle']) button[aria-pressed='true'] {
   @include colors(light-dark(#006d43, #3ddc97), light-dark(#fff, #002716));
 }
 

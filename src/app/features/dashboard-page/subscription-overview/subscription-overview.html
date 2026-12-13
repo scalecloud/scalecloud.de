@@ -54,13 +54,19 @@
                         <mat-icon matListItemIcon aria-hidden="true">cloud</mat-icon>
                         Storage: {{ totalStorageAmount() }} TB
                     </mat-list-item>
-                    <mat-list-item matTooltip="Total number of users in the subscription.">
+                    <mat-list-item matTooltip="Number of users in the subscription.">
                         <mat-icon matListItemIcon aria-hidden="true">person</mat-icon>
                         Users: {{ subscriptionOverviewModel()?.userCount }}
                     </mat-list-item>
+                    @if (subscriptionOverviewModel()?.productType === ProductType.OpenCloud) {
+                        <mat-list-item matTooltip="Number of allocated OpenCloud spaces.">
+                            <mat-icon matListItemIcon aria-hidden="true">folder_shared</mat-icon>
+                            Spaces: {{ subscriptionOverviewModel()?.spaceCount }}
+                        </mat-list-item>
+                    }
                 </mat-list>
             </mat-card-content>
-            <mat-card-actions>
+            <mat-card-actions class="subscription-actions">
                 <button
                                         [routerLink]="subscriptionOverviewModel()?.productType === ProductType.OpenCloud
                                             ? ['/dashboard/opencloud', subscriptionOverviewModel()?.id]

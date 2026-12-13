@@ -38,6 +38,14 @@
     </div>
   }
 
+  @if (serviceStatus() === ServiceStatus.Success && reply().length === 0) {
+    <div class="flex-item">
+      <mat-card class="sc-card">
+        <mat-card-content>No active subscriptions to show.</mat-card-content>
+      </mat-card>
+    </div>
+  }
+
   @if (serviceStatus() === ServiceStatus.Error) {
     <div class="flex-item">
       <app-loading-failed />

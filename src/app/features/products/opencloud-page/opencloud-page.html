@@ -27,13 +27,13 @@
                             <div class="allocation-recipient">
                                 @if (allocation.kind === 'owner') {
                                     <strong>You</strong>
-                                    <span class="sc-text-muted">Personal storage</span>
+                                    <span>Personal storage</span>
                                 } @else if (allocation.kind === 'user') {
                                     <strong>{{ allocationTitle(allocation) }}</strong>
-                                    <span class="sc-text-muted">Invite after purchase</span>
+                                    <span>Invite after purchase</span>
                                 } @else {
                                     <strong>{{ allocationTitle(allocation) }}</strong>
-                                    <span class="sc-text-muted">Create after purchase</span>
+                                    <span>Create after purchase</span>
                                 }
                             </div>
                         </div>
@@ -82,7 +82,7 @@
                         Add shared space
                     </button>
                 </div>
-                <div class="allocation-preview-note sc-text-muted">
+                <div class="allocation-preview-note">
                     <mat-icon aria-hidden="true">info</mat-icon>
                     <p>This plan isn't saved; assign storage and invite people from your dashboard after purchase.</p>
                 </div>
@@ -101,7 +101,7 @@
                         <span class="metric-label sc-section-title">MONTHLY TOTAL</span>
                         <div class="summary-price">
                             <strong>{{ totalPrice() | currency:'EUR':'symbol':'1.2-2' }}</strong>
-                            <span class="price-period sc-text-muted">/ month</span>
+                            <span class="price-period">/ month</span>
                         </div>
                     </div>
                 </div>
@@ -109,7 +109,7 @@
                     <mat-icon aria-hidden="true">swap_horiz</mat-icon>
                     <span>Move available storage between your account, invited people, and shared spaces as your needs evolve.</span>
                 </div>
-                <div class="trial-note sc-text-muted">
+                <div class="trial-note">
                     <mat-icon aria-hidden="true">{{ isTrialAvailable() ? 'event_available' : 'payments' }}</mat-icon>
                     <div class="trial-note-copy">
                         @if (isTrialAvailable()) {

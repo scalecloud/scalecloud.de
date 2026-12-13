@@ -27,7 +27,7 @@
     <mat-progress-bar class="usage-bar" mode="determinate" [value]="usagePercent()"
       [attr.aria-label]="'Storage used by ' + label()" />
     <div class="usage-history">
-      <div class="history-heading sc-text-muted">30-day usage</div>
+      <div class="history-heading sc-text-body">30-day usage</div>
       @if (dailyUsage().length > 0) {
         <svg class="usage-chart" viewBox="0 0 300 48" preserveAspectRatio="none" role="img"
           [attr.aria-label]="'30-day storage usage for ' + label()">

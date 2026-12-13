@@ -1,7 +1,7 @@
 :host {
   display: block;
   margin: 1.25rem 1rem 0;
-  color: var(--sc-text-muted);
+  color: var(--sc-text-body);
 }
 
 ol {
@@ -22,7 +22,7 @@ li {
 
 .breadcrumb-separator {
   flex: 0 0 auto;
-  color: var(--sc-text-muted);
+  color: var(--sc-text-body);
   font-size: 1.25rem;
   line-height: 1.25rem;
   transform: translateY(0.125rem);

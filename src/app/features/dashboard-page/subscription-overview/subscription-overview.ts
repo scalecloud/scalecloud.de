@@ -53,11 +53,11 @@ export class SubscriptionOverview {
       && subscription.productType !== this.displayTitle();
   });
 
-  /** Storage per user × number of users, in TB. */
+  /** Storage per purchased subscription unit, in TB. */
   readonly totalStorageAmount = computed(() => {
     const storage = this.subscriptionOverviewModel()?.storageAmount ?? 0;
-    const users   = this.subscriptionOverviewModel()?.userCount   ?? 0;
-    return storage * users;
+    const quantity = this.subscriptionOverviewModel()?.subscriptionQuantity ?? 0;
+    return storage * quantity;
   });
 
   startEditingCustomName(): void {

@@ -37,3 +37,10 @@
     width: min(18rem, 55vw);
 }
 
+mat-divider {
+    margin: 0.5rem 1rem;
+}
+
+.subscription-actions button {
+    flex: 1 1 0;
+}

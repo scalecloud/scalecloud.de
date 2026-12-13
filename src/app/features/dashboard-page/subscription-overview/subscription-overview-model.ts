@@ -8,5 +8,7 @@ export interface SubscriptionOverviewModel {
     productType: string;
     canEditCustomName: boolean;
     storageAmount: number;
+    subscriptionQuantity: number;
     userCount: number;
+    spaceCount: number;
 }

@@ -33,9 +33,9 @@
 
     <div class="usage-overview">
       @if (usageSeries().length > 0) {
-        <div class="usage-total">{{ currentUsage() * overview().storageAmount | number:'1.0-2' }}<small class="sc-text-muted">{{ overview().storageUnit }}</small></div>
+        <div class="usage-total">{{ currentUsage() * overview().storageAmount | number:'1.0-2' }} {{ overview().storageUnit }}</div>
         @if (usageSeries().length > 1) {
-          <span class="sc-text-muted">
+          <span>
             {{ usageDelta() >= 0 ? '+' : '' }}{{ usageDelta() * overview().storageAmount | number:'1.0-2' }} {{ overview().storageUnit }}
           </span>
         }

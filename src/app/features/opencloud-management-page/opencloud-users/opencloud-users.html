@@ -71,7 +71,7 @@
                 <div class="role-chip-list" role="group" [attr.aria-label]="'Roles for ' + user.email">
                   @for (role of roleOptions(user); track role) {
                     @let selected = selectedRoles(user).includes(role);
-                    <app-async-button chip [pressed]="selected"
+                    <app-async-button class="role-chip" chip [pressed]="selected"
                       [appearance]="selected ? 'tonal' : 'outlined'"
                       [label]="roleLabel(role)" [loadingLabel]="roleLabel(role)"
                       [successLabel]="roleLabel(role)" [errorLabel]="'Retry ' + roleLabel(role)"
