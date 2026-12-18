@@ -3,14 +3,14 @@ import { MatIcon } from '@angular/material/icon';
 import { MatCard, MatCardContent } from '@angular/material/card';
 import { DecimalPipe } from '@angular/common';
 import { OpenCloudOverviewReply } from '../opencloud-management-model';
-import { AsyncButton } from 'src/app/shared/async-button/async-button';
+import { MatButton } from '@angular/material/button';
 
 @Component({
   selector: 'app-opencloud-summary',
   templateUrl: './opencloud-summary.html',
   styleUrl: './opencloud-summary.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, MatIcon, MatCard, MatCardContent, AsyncButton],
+  imports: [DecimalPipe, MatIcon, MatCard, MatCardContent, MatButton],
 })
 export class OpenCloudSummary {
   readonly overview = input.required<OpenCloudOverviewReply>();

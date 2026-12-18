@@ -37,6 +37,38 @@ describe('OpenCloudManagementClient', () => {
     });
   });
 
+  it('previews, updates, and checks the status of an OpenCloud quantity change', () => {
+    const request = { subscriptionID: 'sub-1', quantity: 3, prorationDate: 1_800_000_000 };
+    client.previewSubscriptionQuantity(request).subscribe();
+    const preview = http.expectOne(`${apiUrl}/dashboard/opencloud/subscription-quantity/preview`);
+    expect(preview.request.method).toBe('POST');
+    expect(preview.request.body).toEqual(request);
+    preview.flush({
+      subscriptionID: 'sub-1', currentQuantity: 2, quantity: 3, minimumQuantity: 1,
+      storageAmount: 1, storageUnit: 'TB', currency: 'EUR', interval: 'month', intervalCount: 1,
+      isTrialing: false, dueToday: 500, recurringTotal: 3000, recurringTax: 500, currentPeriodEnd: 1_800_000_000,
+      prorationDate: 1_800_000_000,
+    });
+
+    client.updateSubscriptionQuantity(request).subscribe();
+    const update = http.expectOne(`${apiUrl}/dashboard/opencloud/subscription-quantity/update`);
+    expect(update.request.method).toBe('POST');
+    expect(update.request.body).toEqual(request);
+    update.flush({
+      subscriptionID: 'sub-1', currentQuantity: 2, pendingQuantity: 3,
+      applied: false, requiresPaymentConfirmation: true, clientSecret: 'pi_secret',
+    });
+
+    client.getSubscriptionQuantityStatus({ subscriptionID: 'sub-1' }).subscribe();
+    const status = http.expectOne(`${apiUrl}/dashboard/opencloud/subscription-quantity/status`);
+    expect(status.request.method).toBe('POST');
+    expect(status.request.body).toEqual({ subscriptionID: 'sub-1' });
+    status.flush({
+      subscriptionID: 'sub-1', currentQuantity: 2, minimumQuantity: 1, pendingQuantity: 3,
+      pending: true, clientSecret: 'pi_secret',
+    });
+  });
+
   it('adds an OpenCloud user to a space by email', () => {
     const request = { subscriptionID: 'sub-1', spaceID: 'space-1', email: 'user@example.com' };
     client.addSpaceMember(request).subscribe();

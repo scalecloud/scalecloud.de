@@ -14,6 +14,10 @@ import {
   OpenCloudUpdateUserRolesRequest,
   OpenCloudUpdateUserStorageRequest,
   OpenCloudRemoveUserRequest,
+  OpenCloudSubscriptionQuantityPreview,
+  OpenCloudSubscriptionQuantityRequest,
+  OpenCloudSubscriptionQuantityStatus,
+  OpenCloudSubscriptionQuantityUpdateReply,
 } from './opencloud-management-model';
 
 @Injectable({ providedIn: 'root' })
@@ -24,6 +28,18 @@ export class OpenCloudManagementClient {
 
   getOverview(request: OpenCloudOverviewRequest): Observable<OpenCloudOverviewReply> {
     return this.http.post<OpenCloudOverviewReply>(`${this.baseUrl}/overview`, request);
+  }
+
+  previewSubscriptionQuantity(request: OpenCloudSubscriptionQuantityRequest): Observable<OpenCloudSubscriptionQuantityPreview> {
+    return this.http.post<OpenCloudSubscriptionQuantityPreview>(`${this.baseUrl}/subscription-quantity/preview`, request);
+  }
+
+  updateSubscriptionQuantity(request: OpenCloudSubscriptionQuantityRequest): Observable<OpenCloudSubscriptionQuantityUpdateReply> {
+    return this.http.post<OpenCloudSubscriptionQuantityUpdateReply>(`${this.baseUrl}/subscription-quantity/update`, request);
+  }
+
+  getSubscriptionQuantityStatus(request: OpenCloudOverviewRequest): Observable<OpenCloudSubscriptionQuantityStatus> {
+    return this.http.post<OpenCloudSubscriptionQuantityStatus>(`${this.baseUrl}/subscription-quantity/status`, request);
   }
 
   inviteUser(request: OpenCloudInviteUserRequest): Observable<unknown> {

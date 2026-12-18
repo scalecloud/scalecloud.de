@@ -36,6 +36,48 @@ export interface OpenCloudOverviewRequest {
   subscriptionID: string;
 }
 
+export interface OpenCloudSubscriptionQuantityRequest {
+  subscriptionID: string;
+  quantity: number;
+  prorationDate?: number;
+}
+
+export interface OpenCloudSubscriptionQuantityPreview {
+  subscriptionID: string;
+  currentQuantity: number;
+  quantity: number;
+  minimumQuantity: number;
+  storageAmount: number;
+  storageUnit: string;
+  currency: string;
+  interval: string;
+  intervalCount: number;
+  isTrialing: boolean;
+  dueToday: number;
+  recurringTotal: number;
+  recurringTax: number;
+  currentPeriodEnd: number;
+  prorationDate: number;
+}
+
+export interface OpenCloudSubscriptionQuantityUpdateReply {
+  subscriptionID: string;
+  currentQuantity: number;
+  pendingQuantity?: number;
+  applied: boolean;
+  requiresPaymentConfirmation: boolean;
+  clientSecret?: string;
+}
+
+export interface OpenCloudSubscriptionQuantityStatus {
+  subscriptionID: string;
+  currentQuantity: number;
+  minimumQuantity: number;
+  pendingQuantity?: number;
+  pending: boolean;
+  clientSecret?: string;
+}
+
 export interface OpenCloudOverviewReply {
   subscriptionID: string;
   customName?: string;

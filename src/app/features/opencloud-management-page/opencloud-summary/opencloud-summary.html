@@ -4,9 +4,10 @@
       <h2 id="pool-title">Storage allocation</h2>
       <div class="allocated-total">
         <span class="sc-text-lead">{{ allocatedStorage() | number:'1.0-2' }} {{ overview().storageUnit }} allocated of {{ totalStorage() | number:'1.0-2' }} {{ overview().storageUnit }} total</span>
-        <app-async-button label="Change total storage" loadingLabel="Opening billing portal…"
-          successLabel="Portal opened" errorLabel="Retry" icon="open_in_new"
-          [action]="manageTotalAction()" />
+        <button mat-flat-button type="button" (click)="manageTotalAction()()">
+          <mat-icon aria-hidden="true">tune</mat-icon>
+          Change total storage
+        </button>
       </div>
 
       <div class="capacity-segments" aria-hidden="true">

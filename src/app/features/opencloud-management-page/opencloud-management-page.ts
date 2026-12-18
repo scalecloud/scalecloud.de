@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
@@ -12,7 +12,6 @@ import { Log } from '../../core/logging/log';
 import { SnackBar } from '../../core/snackbar/snack-bar';
 import { ServiceStatus } from '../../shared/client-status';
 import { OpenCloudManagementClient } from './opencloud-management-client';
-import { BillingPortalClient } from '../subscription-detail-page/customer-portal/billing-portal-client';
 import {
   OpenCloudAddSpaceMemberRequest,
   OpenCloudCreateSpaceRequest,
@@ -67,8 +66,8 @@ import { firstValueFrom } from 'rxjs';
 })
 export class OpenCloudManagementPage implements OnInit {
   private readonly client = inject(OpenCloudManagementClient);
-  private readonly billingPortal = inject(BillingPortalClient);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly log = inject(Log);
   private readonly snackBar = inject(SnackBar);
 
@@ -190,14 +189,15 @@ export class OpenCloudManagementPage implements OnInit {
     this.showForm.set(true);
   }
 
-  readonly openBillingPortal = async (): Promise<void> => {
+  readonly manageTotalStorage = async (): Promise<void> => {
+    const overview = this.overview();
+    if (!overview) return;
     try {
-      const portal = await firstValueFrom(this.billingPortal.getBillingPortal());
-      window.open(portal.url, '_blank', 'noopener');
+      const navigated = await this.router.navigate(['/dashboard/opencloud', overview.subscriptionID, 'storage']);
+      if (!navigated) throw new Error('Navigation to storage quantity page was cancelled.');
     } catch (error: unknown) {
-      this.log.error('OpenCloudManagementPage.openBillingPortal failed', error);
-      this.snackBar.error('Could not open billing settings. Please try again.');
-      throw error;
+      this.log.error('OpenCloudManagementPage.manageTotalStorage failed', error);
+      this.snackBar.error('Could not open total storage settings. Please try again.');
     }
   };
 

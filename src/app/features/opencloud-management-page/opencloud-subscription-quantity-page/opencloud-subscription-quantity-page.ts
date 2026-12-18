@@ -1,0 +1,313 @@
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, OnInit, afterRenderEffect, computed, inject, signal, untracked, viewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MatButton } from '@angular/material/button';
+import { MatCard, MatCardContent } from '@angular/material/card';
+import { MatIcon } from '@angular/material/icon';
+import { MatInput } from '@angular/material/input';
+import { MatProgressBar } from '@angular/material/progress-bar';
+import { MatStepper, MatStepperModule } from '@angular/material/stepper';
+import { loadStripe, Stripe } from '@stripe/stripe-js';
+import { firstValueFrom } from 'rxjs';
+import { StripeKey } from 'src/app/core/stripe/stripe-key';
+import { AsyncButton } from 'src/app/shared/async-button/async-button';
+import { Log } from 'src/app/core/logging/log';
+import { SnackBar } from 'src/app/core/snackbar/snack-bar';
+import { OpenCloudManagementClient } from '../opencloud-management-client';
+import { OpenCloudOverviewReply, OpenCloudSubscriptionQuantityPreview } from '../opencloud-management-model';
+
+interface QuantityChangeCompletion {
+  quantity: number;
+  processing: boolean;
+}
+
+@Component({
+  selector: 'app-opencloud-subscription-quantity-page',
+  templateUrl: './opencloud-subscription-quantity-page.html',
+  styleUrl: './opencloud-subscription-quantity-page.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CurrencyPipe,
+    DatePipe,
+    DecimalPipe,
+    MatButton,
+    MatCard,
+    MatCardContent,
+    MatIcon,
+    MatInput,
+    MatProgressBar,
+    MatStepperModule,
+    AsyncButton,
+  ],
+})
+export class OpenCloudSubscriptionQuantityPage implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly client = inject(OpenCloudManagementClient);
+  private readonly stripeKey = inject(StripeKey);
+  private readonly log = inject(Log);
+  private readonly snackBar = inject(SnackBar);
+  private readonly stepper = viewChild(MatStepper);
+
+  readonly subscriptionID = signal('');
+  readonly currentQuantity = signal(0);
+  readonly storageAmount = signal(0);
+  readonly storageUnit = signal('');
+  readonly minimumQuantity = signal(1);
+  readonly quantityInput = signal('');
+  readonly quantity = computed(() => Number(this.quantityInput()));
+  readonly validQuantity = computed(() => {
+    const value = this.quantity();
+    return Number.isInteger(value) && value >= 1 && value <= 999;
+  });
+  readonly canPreview = computed(() =>
+    this.statusVerified() && this.validQuantity() && this.quantity() >= this.minimumQuantity() && this.quantity() !== this.currentQuantity(),
+  );
+  readonly preview = signal<OpenCloudSubscriptionQuantityPreview | null>(null);
+  readonly stage = signal<'edit' | 'review' | 'pending'>('edit');
+  readonly ready = signal(false);
+  readonly statusVerified = signal(false);
+  readonly previewing = signal(false);
+  readonly errorMessage = signal('');
+  readonly pendingQuantity = signal<number | null>(null);
+  readonly pendingClientSecret = signal('');
+  readonly completion = signal<QuantityChangeCompletion | null>(null);
+  readonly stepIndex = signal(0);
+  readonly firstStepCompleted = computed(() =>
+    this.stage() === 'pending' || this.preview() !== null || this.completion() !== null,
+  );
+  readonly firstStepEditable = computed(() =>
+    this.preview() !== null && this.stage() !== 'pending' && this.completion() === null,
+  );
+  readonly intervalLabel = computed(() => {
+    const quote = this.preview();
+    if (!quote) return '';
+    const unit = quote.interval === 'year' ? 'year' : 'month';
+    return quote.intervalCount === 1 ? `per ${unit}` : `every ${quote.intervalCount} ${unit}s`;
+  });
+
+  private stripe: Stripe | null = null;
+
+  constructor() {
+    afterRenderEffect(() => {
+      const stepper = this.stepper();
+      const index = this.stepIndex();
+      if (!stepper || stepper.selectedIndex === index) return;
+      untracked(() => stepper.selectedIndex = index);
+    });
+  }
+
+  ngOnInit(): void {
+    void this.loadQuantityStatus();
+  }
+
+  setQuantity(event: Event): void {
+    this.setQuantityValue((event.target as HTMLInputElement).value);
+  }
+
+  adjustQuantity(delta: number): void {
+    const quantity = Math.min(999, Math.max(this.minimumQuantity(), this.quantity() + delta));
+    this.setQuantityValue(String(quantity));
+  }
+
+  private setQuantityValue(value: string): void {
+    this.quantityInput.set(value);
+    this.preview.set(null);
+    this.stage.set('edit');
+    this.stepIndex.set(0);
+    this.errorMessage.set('');
+  }
+
+  onStepSelectionChange(index: number): void {
+    this.stepIndex.set(index);
+  }
+
+  async loadPreview(): Promise<void> {
+    if (!this.canPreview() || this.previewing()) return;
+    this.previewing.set(true);
+    this.errorMessage.set('');
+    try {
+      const quote = await firstValueFrom(this.client.previewSubscriptionQuantity({
+        subscriptionID: this.subscriptionID(),
+        quantity: this.quantity(),
+      }));
+      this.minimumQuantity.set(quote.minimumQuantity);
+      this.preview.set(quote);
+      this.stage.set('review');
+      this.stepIndex.set(1);
+    } catch (error: unknown) {
+      this.log.error('OpenCloud quantity preview failed', error);
+      this.errorMessage.set(this.userError(error, 'Could not calculate the price for this change. Please try again.'));
+    } finally {
+      this.previewing.set(false);
+    }
+  }
+
+  backToStorage(): void {
+    void this.returnToStorage();
+  }
+
+  backToEdit(): void {
+    this.preview.set(null);
+    this.stage.set('edit');
+    this.stepIndex.set(0);
+    this.errorMessage.set('');
+  }
+
+  readonly submitChange = async (): Promise<void> => {
+    this.errorMessage.set('');
+    try {
+      const pendingSecret = this.pendingClientSecret();
+      if (pendingSecret) {
+        const target = this.pendingQuantity();
+        if (target === null) throw new Error('Pending storage change is missing its quantity.');
+        await this.confirmPendingPayment(pendingSecret, target);
+        return;
+      }
+
+      const quote = this.preview();
+      if (!quote || quote.quantity !== this.quantity()) {
+        throw new Error('Review the storage change before confirming it.');
+      }
+      if (quote.quantity > quote.currentQuantity) {
+        await this.getStripe();
+      }
+      const reply = await firstValueFrom(this.client.updateSubscriptionQuantity({
+        subscriptionID: this.subscriptionID(),
+        quantity: quote.quantity,
+        prorationDate: quote.quantity > quote.currentQuantity ? quote.prorationDate : undefined,
+      }));
+      if (reply.applied) {
+        this.complete({ quantity: reply.currentQuantity, processing: false });
+        return;
+      }
+      if (!reply.requiresPaymentConfirmation || !reply.clientSecret) {
+        throw new Error('Stripe did not confirm the requested storage change.');
+      }
+      this.pendingQuantity.set(reply.pendingQuantity ?? quote.quantity);
+      this.pendingClientSecret.set(reply.clientSecret);
+      this.stage.set('pending');
+      await this.confirmPendingPayment(reply.clientSecret, reply.pendingQuantity ?? quote.quantity);
+    } catch (error: unknown) {
+      this.errorMessage.set(this.userError(error, 'Could not change total storage. Please try again.'));
+      throw error;
+    }
+  };
+
+  private async loadQuantityStatus(): Promise<void> {
+    this.ready.set(false);
+    this.errorMessage.set('');
+    const subscriptionID = this.route.snapshot.paramMap.get('subscriptionID');
+    if (!subscriptionID) {
+      this.errorMessage.set('Subscription details are unavailable. Please return to storage allocation.');
+      this.ready.set(true);
+      return;
+    }
+    this.subscriptionID.set(subscriptionID);
+
+    try {
+      const [overview, status] = await Promise.all([
+        firstValueFrom(this.client.getOverview({ subscriptionID })),
+        firstValueFrom(this.client.getSubscriptionQuantityStatus({ subscriptionID })),
+      ]);
+      this.setOverview(overview, status.currentQuantity);
+      this.minimumQuantity.set(status.minimumQuantity);
+      this.statusVerified.set(true);
+      if (status.pending) {
+        this.pendingQuantity.set(status.pendingQuantity ?? null);
+        this.pendingClientSecret.set(status.clientSecret ?? '');
+        this.stage.set('pending');
+        this.stepIndex.set(1);
+        if (!status.clientSecret || !status.pendingQuantity) {
+          this.errorMessage.set('A storage change is awaiting payment, but Stripe did not return a confirmation secret. Please contact support.');
+        }
+      }
+    } catch (error: unknown) {
+      this.log.error('OpenCloud quantity status could not be loaded', error);
+      this.errorMessage.set(this.userError(error, 'Could not load subscription details. Please return and try again.'));
+    } finally {
+      this.ready.set(true);
+    }
+  }
+
+  private setOverview(overview: OpenCloudOverviewReply, currentQuantity: number): void {
+    this.currentQuantity.set(currentQuantity);
+    this.storageAmount.set(overview.storageAmount);
+    this.storageUnit.set(overview.storageUnit);
+    this.quantityInput.set(String(currentQuantity));
+  }
+
+  private async confirmPendingPayment(clientSecret: string, quantity: number): Promise<void> {
+    const stripe = await this.getStripe();
+    const result = await stripe.confirmPayment({
+      clientSecret,
+      confirmParams: { return_url: window.location.href },
+      redirect: 'if_required',
+    });
+    if (result.error) {
+      throw new Error(result.error.message ?? 'Payment confirmation failed.');
+    }
+    const paymentStatus = result.paymentIntent?.status;
+    if (paymentStatus === 'processing') {
+      this.complete({ quantity, processing: true });
+      return;
+    }
+    if (paymentStatus !== 'succeeded') {
+      throw new Error(`Payment was not completed${paymentStatus ? ` (${paymentStatus})` : ''}.`);
+    }
+
+    const status = await this.waitForQuantityUpdate(quantity);
+    this.pendingClientSecret.set('');
+    this.complete({ quantity, processing: !status });
+  }
+
+  private async waitForQuantityUpdate(quantity: number): Promise<boolean> {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const status = await firstValueFrom(this.client.getSubscriptionQuantityStatus({
+        subscriptionID: this.subscriptionID(),
+      }));
+      if (!status.pending && status.currentQuantity === quantity) return true;
+      if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    return false;
+  }
+
+  private async getStripe(): Promise<Stripe> {
+    if (this.stripe) return this.stripe;
+    const publicKey = this.stripeKey.getPublicKey();
+    if (!publicKey) throw new Error('Stripe is unavailable. Please try again later.');
+    const stripe = await loadStripe(publicKey);
+    if (!stripe) throw new Error('Stripe could not be loaded. Please try again later.');
+    this.stripe = stripe;
+    return stripe;
+  }
+
+  private complete(result: QuantityChangeCompletion): void {
+    this.completion.set(result);
+    this.errorMessage.set('');
+  }
+
+  private async returnToStorage(): Promise<void> {
+    try {
+      const navigated = await this.router.navigate(['/dashboard/opencloud', this.subscriptionID()]);
+      if (!navigated) throw new Error('Navigation to storage allocation was cancelled.');
+      if (this.completion()?.processing) {
+        this.snackBar.info('Payment is processing. Storage will update when Stripe confirms the change.');
+      }
+    } catch (error: unknown) {
+      this.log.error('OpenCloud quantity page navigation failed', error);
+      this.snackBar.error('Could not return to storage allocation. Please try again.');
+    }
+  }
+
+  private userError(error: unknown, fallback: string): string {
+    if (error instanceof HttpErrorResponse) {
+      const body: unknown = error.error;
+      if (body && typeof body === 'object' && 'error' in body && typeof body.error === 'string') {
+        return body.error;
+      }
+    }
+    return error instanceof Error && error.message ? error.message : fallback;
+  }
+}

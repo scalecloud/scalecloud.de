@@ -56,6 +56,16 @@ describe('OpenCloudSummary', () => {
     expect(text).not.toContain('Free');
   });
 
+  it('runs the change-total-storage action when clicked', () => {
+    const action = vi.fn().mockResolvedValue(undefined);
+    fixture.componentRef.setInput('manageTotalAction', action);
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('button').click();
+
+    expect(action).toHaveBeenCalledOnce();
+  });
+
   it('omits trailing zeros for whole storage amounts but preserves meaningful decimals', () => {
     let summary = fixture.nativeElement.querySelector('.allocated-total > span').textContent.trim();
     expect(summary).toBe('6 TB allocated of 8 TB total');
