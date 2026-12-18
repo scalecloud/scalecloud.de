@@ -183,6 +183,40 @@ describe('OpenCloudUsers', () => {
     expect(component.selectedRoles(user)).toEqual(['Billing']);
   });
 
+  it('allows storage allocation while a role update is pending', async () => {
+    let resolveRoleUpdate!: () => void;
+    rolesAction.mockImplementationOnce(() => new Promise<void>((resolve) => {
+      resolveRoleUpdate = resolve;
+    }));
+    const user = {
+      uid: 'user-1', email: 'user@example.com', roles: [], openCloudLinked: true,
+      storageQuantity: 2,
+    };
+    fixture.componentRef.setInput('users', [user]);
+    fixture.detectChanges();
+
+    const roleButton = fixture.nativeElement.querySelector(
+      '.role-chip-list[role="group"] app-async-button button',
+    ) as HTMLButtonElement;
+    roleButton.click();
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(rolesAction).toHaveBeenCalledWith({
+      uid: user.uid,
+      roles: [Role.Administrator],
+    }));
+
+    const storageButtons = fixture.nativeElement.querySelectorAll(
+      '.sc-stepper app-async-button button',
+    ) as NodeListOf<HTMLButtonElement>;
+    expect(storageButtons[1].disabled).toBe(false);
+    storageButtons[1].click();
+
+    expect(allocationAction).toHaveBeenCalledWith({ uid: user.uid, storageQuantity: 3 });
+
+    resolveRoleUpdate();
+    await fixture.whenStable();
+  });
+
   it('lets the owner toggle admin and billing while keeping the Owner role locked', async () => {
     const user = {
       uid: 'user-1', email: 'user@example.com', roles: [], openCloudLinked: true,
@@ -216,6 +250,36 @@ describe('OpenCloudUsers', () => {
     expect(roleButtons).toHaveLength(3);
     expect(roleButtons.map((button) => button.disabled)).toEqual([true, false, false]);
     expect(roleButtons.every((button) => button.hasAttribute('aria-pressed'))).toBe(true);
+  });
+
+  it('locks role chips for a user while a role update is pending', async () => {
+    let resolveFirstUpdate!: () => void;
+    rolesAction.mockImplementationOnce(() => new Promise<void>((resolve) => {
+      resolveFirstUpdate = resolve;
+    }));
+    const user = {
+      uid: 'user-1', email: 'user@example.com', roles: [], openCloudLinked: true,
+      storageQuantity: 1,
+    };
+    fixture.componentRef.setInput('users', [user]);
+    fixture.detectChanges();
+
+    const roleButtons = Array.from(
+      fixture.nativeElement.querySelectorAll('.role-chip-list[role="group"] app-async-button button'),
+    ) as HTMLButtonElement[];
+    roleButtons[0].click();
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(rolesAction).toHaveBeenCalledTimes(1));
+
+    expect(roleButtons[0].disabled).toBe(true);
+    expect(roleButtons[1].disabled).toBe(true);
+
+    resolveFirstUpdate();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(roleButtons[1].disabled).toBe(false);
+    });
+    expect(component.selectedRoles(user)).toEqual([Role.Administrator]);
   });
 
   it('does not change selected roles when the update fails', async () => {

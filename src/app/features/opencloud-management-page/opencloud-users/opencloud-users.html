@@ -60,7 +60,7 @@
             <app-opencloud-storage-usage allocation-usage [label]="user.email"
               [storageQuantity]="user.storageQuantity" [minimumQuantity]="0" [usedQuantity]="user.usedQuantity ?? 0"
               [storageAmount]="storageAmount()" [storageUnit]="storageUnit()"
-              [availableQuantity]="availableQuantity()" [busy]="userMutationPending(user.uid)"
+              [availableQuantity]="availableQuantity()" [busy]="userRemovalPending(user.uid)"
               [dailyUsage]="user.dailyUsage ?? []"
               [decreaseAction]="allocationActionFor(user, -1)" [increaseAction]="allocationActionFor(user, 1)"
               [assignAction]="assignFirstUnitActionFor(user)" />

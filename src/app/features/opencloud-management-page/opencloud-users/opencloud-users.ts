@@ -40,7 +40,9 @@ export class OpenCloudUsers {
   readonly inviteQuantity = signal(1);
   readonly inviteRoles = signal<string[]>([]);
   readonly invitePending = signal(false);
-  private readonly pendingUserIDs = signal(new Set<string>());
+  private readonly pendingRoleIDs = signal(new Set<string>());
+  private readonly pendingAllocationIDs = signal(new Set<string>());
+  private readonly pendingRemovalIDs = signal(new Set<string>());
   readonly pageSize = signal(25);
   readonly pageIndex = linkedSignal(() => {
     this.searchQuery();
@@ -94,7 +96,7 @@ export class OpenCloudUsers {
   }
 
   allocationActionFor(user: OpenCloudUserAllocation, change: number): () => Promise<void> {
-    return () => this.withUserMutation(user.uid, async () => {
+    return () => this.withUserMutation(user.uid, 'allocation', async () => {
       const next = user.storageQuantity + change;
       if (next < 0 || next > user.storageQuantity + this.availableQuantity()) {
         throw new Error('Storage allocation is outside the available range.');
@@ -104,7 +106,7 @@ export class OpenCloudUsers {
   }
 
   assignFirstUnitActionFor(user: OpenCloudUserAllocation): () => Promise<void> {
-    return () => this.withUserMutation(user.uid, async () => {
+    return () => this.withUserMutation(user.uid, 'allocation', async () => {
       if (user.storageQuantity === 0 && this.availableQuantity() >= 1) {
         await this.allocationAction()({ uid: user.uid, storageQuantity: 1 });
       } else {
@@ -126,11 +128,11 @@ export class OpenCloudUsers {
   }
 
   roleOptionDisabled(role: string, userID: string): boolean {
-    return role === Role.Owner || this.userMutationPending(userID);
+    return role === Role.Owner || this.pendingRoleIDs().has(userID) || this.userRemovalPending(userID);
   }
 
   toggleRoleActionFor(user: OpenCloudUserAllocation, role: string): () => Promise<void> {
-    return () => this.withUserMutation(user.uid, async () => {
+    return () => this.withUserMutation(user.uid, 'role', async () => {
       if (role === Role.Owner || !this.editableRoles.includes(role as Role)) {
         throw new Error('This role cannot be changed.');
       }
@@ -163,22 +165,40 @@ export class OpenCloudUsers {
   }
 
   removeUserActionFor(user: OpenCloudUserAllocation): () => Promise<void> {
-    return () => this.withUserMutation(user.uid, () => this.removeUserAction()({ uid: user.uid }));
+    return () => this.withUserMutation(user.uid, 'removal', () => this.removeUserAction()({ uid: user.uid }));
   }
 
   userMutationPending(userID: string): boolean {
-    return this.pendingUserIDs().has(userID);
+    return this.pendingRoleIDs().has(userID)
+      || this.pendingAllocationIDs().has(userID)
+      || this.userRemovalPending(userID);
   }
 
-  private async withUserMutation(userID: string, action: () => Promise<void>): Promise<void> {
-    if (this.userMutationPending(userID)) {
+  userRemovalPending(userID: string): boolean {
+    return this.pendingRemovalIDs().has(userID);
+  }
+
+  private async withUserMutation(
+    userID: string,
+    kind: 'role' | 'allocation' | 'removal',
+    action: () => Promise<void>,
+  ): Promise<void> {
+    const pendingIDs = kind === 'role'
+      ? this.pendingRoleIDs
+      : kind === 'allocation'
+        ? this.pendingAllocationIDs
+        : this.pendingRemovalIDs;
+    const blocked = kind === 'removal'
+      ? this.userMutationPending(userID)
+      : pendingIDs().has(userID) || this.userRemovalPending(userID);
+    if (blocked) {
       throw new Error('An update for this user is already in progress.');
     }
-    this.pendingUserIDs.update((ids) => new Set(ids).add(userID));
+    pendingIDs.update((ids) => new Set(ids).add(userID));
     try {
       await action();
     } finally {
-      this.pendingUserIDs.update((ids) => {
+      pendingIDs.update((ids) => {
         const next = new Set(ids);
         next.delete(userID);
         return next;
