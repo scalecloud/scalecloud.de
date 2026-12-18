@@ -1,140 +1,177 @@
 <main class="quantity-page">
-  <button mat-button type="button" class="back-button" (click)="backToStorage()">
-    <mat-icon aria-hidden="true">arrow_back</mat-icon>
-    Back to storage allocation
-  </button>
   <h1>Change total storage</h1>
 
   @if (!ready()) {
-    <mat-progress-bar mode="query" aria-label="Checking subscription status" />
+    <mat-progress-bar mode="query" aria-label="Loading storage details" />
   } @else if (!statusVerified()) {
     <p class="error-message" role="alert">{{ errorMessage() }}</p>
   } @else {
     <mat-stepper
+      class="purchase-stepper quantity-stepper"
       [linear]="true"
-      [selectedIndex]="stepIndex()"
-      (selectionChange)="onStepSelectionChange($event.selectedIndex)"
+      [selectedIndex]="isReviewStep() ? 1 : 0"
       labelPosition="bottom"
-      aria-label="Storage change progress">
-      <mat-step
-        label="New total"
-        [completed]="firstStepCompleted()"
-        [editable]="firstStepEditable()">
-        <div class="step-content">
-          <p class="step-intro">Choose the total storage for your subscription.</p>
-          <div class="quantity-panel">
-            <div class="quantity-totals">
-              <div>
-                <span>Current</span>
-                <strong>{{ currentQuantity() * storageAmount() | number:'1.0-2' }} {{ storageUnit() }}</strong>
-              </div>
-              <div>
-                <span>New total</span>
-                <strong>{{ quantity() * storageAmount() | number:'1.0-2' }} {{ storageUnit() }}</strong>
-              </div>
+      aria-label="Change total storage">
+      <mat-step label="Choose total" [completed]="isReviewStep()" [editable]="false"></mat-step>
+      <mat-step label="Review" [editable]="false"></mat-step>
+    </mat-stepper>
+
+    @if (!isReviewStep()) {
+      <section class="step-content">
+        <p class="step-intro">Choose the new total storage for your subscription.</p>
+        <div class="quantity-panel">
+          <div class="quantity-change">
+            <div>
+              <span class="amount-label">Current total</span>
+              <strong>{{ currentQuantity() * storageAmount() | number:'1.0-2' }} {{ storageUnit() }}</strong>
             </div>
-            <div class="sc-stepper" role="group" aria-label="Total storage quantity">
-              <button type="button" aria-label="Decrease total storage"
-                [disabled]="quantity() <= minimumQuantity()" (click)="adjustQuantity(-1)">−</button>
-              <input matInput aria-label="Total storage units" type="number"
-                [attr.min]="minimumQuantity()" max="999" step="1"
-                [value]="quantityInput()" (input)="setQuantity($event)">
-              <button type="button" aria-label="Increase total storage"
-                [disabled]="quantity() >= 999" (click)="adjustQuantity(1)">+</button>
+            @if (quantityDelta() !== 0 && validQuantity()) {
+              <span class="change-badge" [class.increase]="quantityDelta() > 0" [class.decrease]="quantityDelta() < 0">
+                {{ quantityDelta() > 0 ? '+' : '' }}{{ storageDelta() | number:'1.0-2' }} {{ storageUnit() }}
+              </span>
+            } @else {
+              <span class="change-badge change-placeholder" aria-hidden="true">0 {{ storageUnit() }}</span>
+            }
+            <div>
+              <span class="amount-label">New total</span>
+              <strong>{{ quantity() * storageAmount() | number:'1.0-2' }} {{ storageUnit() }}</strong>
             </div>
-            <p class="quantity-hint">
-              Minimum {{ minimumQuantity() }} unit{{ minimumQuantity() === 1 ? '' : 's' }} based on allocated storage.
-            </p>
+          </div>
+          <div class="sc-stepper" role="group" aria-label="Total storage quantity">
+            <button type="button" aria-label="Decrease total storage"
+              [disabled]="quantity() <= minimumQuantity()" (click)="adjustQuantity(-1)">−</button>
+            <input matInput aria-label="Total storage units" type="number"
+              [attr.min]="minimumQuantity()" max="999" step="1"
+              [value]="quantityInput()" (input)="setQuantity($event)">
+            <button type="button" aria-label="Increase total storage"
+              [disabled]="quantity() >= 999" (click)="adjustQuantity(1)">+</button>
+          </div>
+          <p class="quantity-hint">You can only remove unallocated storage.</p>
+        </div>
+        @if (errorMessage()) {
+          <p class="error-message" role="alert">{{ errorMessage() }}</p>
+        }
+        <div class="step-actions">
+          <button mat-button type="button" (click)="backToStorage()">Cancel</button>
+          <button mat-flat-button type="button" [disabled]="!canPreview() || previewing()" (click)="continueToReview()">
+            @if (previewing()) {
+              Opening review…
+            } @else {
+              Review change
+            }
+          </button>
+        </div>
+      </section>
+    } @else {
+      <section class="step-content">
+        @if (completion(); as result) {
+          <div class="completion-message">
+            <mat-icon aria-hidden="true">{{ result.processing ? 'schedule' : 'check_circle' }}</mat-icon>
+            <div>
+              <h2>{{ result.processing ? 'Payment processing' : 'Storage updated' }}</h2>
+              <p>{{ result.processing ? 'Your new storage will appear once payment is confirmed.' : 'Your new total storage is active.' }}</p>
+            </div>
+          </div>
+          <div class="step-actions">
+            <button mat-flat-button type="button" (click)="backToStorage()">Done</button>
+          </div>
+        } @else if (stage() === 'pending') {
+          <div class="pending-message">
+            <mat-icon aria-hidden="true">lock</mat-icon>
+            <div>
+              <h2>Confirm your payment</h2>
+              <p>Your change to {{ pendingQuantity() }} units is waiting for payment confirmation.</p>
+            </div>
           </div>
           @if (errorMessage()) {
             <p class="error-message" role="alert">{{ errorMessage() }}</p>
           }
           <div class="step-actions">
             <button mat-button type="button" (click)="backToStorage()">Cancel</button>
-            <button mat-flat-button type="button" [disabled]="!canPreview() || previewing()" (click)="loadPreview()">
-              @if (previewing()) {
-                Calculating…
-              } @else {
-                Review
-              }
-            </button>
+            <app-async-button label="Confirm payment" loadingLabel="Confirming…"
+              successLabel="Payment submitted" errorLabel="Retry payment" icon="lock"
+              [disabled]="!pendingClientSecret()" [action]="submitChange" [resetAfter]="0" />
           </div>
-        </div>
-      </mat-step>
-
-      <mat-step label="Review">
-        <div class="step-content">
-          @if (completion(); as result) {
-            @if (result.processing) {
-              <p>Payment is processing. Your storage will update when Stripe confirms the change.</p>
-            } @else {
-              <p>Your total storage has been updated.</p>
-            }
-            <div class="step-actions">
-              <button mat-flat-button type="button" (click)="backToStorage()">Back to storage allocation</button>
-            </div>
-          } @else if (stage() === 'pending') {
-            <p>
-              A change to {{ pendingQuantity() }} storage units is awaiting payment confirmation.
-              Complete the payment to apply it.
-            </p>
-            @if (errorMessage()) {
-              <p class="error-message" role="alert">{{ errorMessage() }}</p>
-            }
-            <div class="step-actions">
-              <button mat-button type="button" (click)="backToStorage()">Back to storage allocation</button>
-              <app-async-button label="Confirm pending payment" loadingLabel="Confirming payment…"
-                successLabel="Change submitted" errorLabel="Retry payment" icon="lock"
-                [disabled]="!pendingClientSecret()" [action]="submitChange" [resetAfter]="0" />
-            </div>
-          } @else if (preview(); as quote) {
-            <mat-card class="change-summary sc-card">
-              <mat-card-content>
-                <div class="summary-row">
-                  <span>Current total</span>
+        } @else if (preview(); as quote) {
+          <mat-card class="change-summary sc-card">
+            <mat-card-content>
+              <span class="amount-label">Your storage change</span>
+              <div class="review-change">
+                <div>
+                  <span class="amount-label">Current</span>
                   <strong>{{ quote.currentQuantity * quote.storageAmount | number:'1.0-2' }} {{ quote.storageUnit }}</strong>
                 </div>
-                <div class="summary-row">
-                  <span>New total</span>
+                <span class="change-badge" [class.increase]="quote.quantity > quote.currentQuantity"
+                  [class.decrease]="quote.quantity < quote.currentQuantity">
+                  {{ quote.quantity > quote.currentQuantity ? '+' : '' }}{{ (quote.quantity - quote.currentQuantity) * quote.storageAmount | number:'1.0-2' }}
+                  {{ quote.storageUnit }}
+                </span>
+                <div class="new-total">
+                  <span class="amount-label">New total</span>
                   <strong>{{ quote.quantity * quote.storageAmount | number:'1.0-2' }} {{ quote.storageUnit }}</strong>
                 </div>
-              </mat-card-content>
-            </mat-card>
-            @if (quote.quantity > quote.currentQuantity) {
-              <div class="billing-summary">
-                <div class="summary-row">
-                  <span>{{ quote.isTrialing ? 'Prorated charge for the remaining trial' : 'Prorated charge today' }}</span>
-                  <strong>{{ quote.dueToday / 100 | currency:quote.currency }}</strong>
-                </div>
-                <div class="summary-row">
-                  <span>Next invoice · {{ quote.currentPeriodEnd * 1000 | date:'mediumDate' }}</span>
-                  <strong>{{ quote.recurringTotal / 100 | currency:quote.currency }} {{ intervalLabel() }}</strong>
-                </div>
               </div>
-              <p class="billing-note">Amounts include Stripe-calculated taxes. Existing balances or invoice items may also be collected.</p>
-            } @else {
-              <p class="decrease-note">No refund. The lower storage limit applies now; the lower price starts on the next invoice.</p>
-              <div class="billing-summary">
-                <div class="summary-row">
-                  <span>Next invoice · {{ quote.currentPeriodEnd * 1000 | date:'mediumDate' }}</span>
-                  <strong>{{ quote.recurringTotal / 100 | currency:quote.currency }} {{ intervalLabel() }}</strong>
+            </mat-card-content>
+          </mat-card>
+          @if (quote.quantity > quote.currentQuantity) {
+            <div class="billing-grid">
+              <article class="billing-card due-today">
+                <mat-icon aria-hidden="true">payments</mat-icon>
+                <span class="amount-label">Due today</span>
+                <strong>{{ quote.dueToday / 100 | currency:quote.currency }}</strong>
+                <small>{{ quote.isTrialing ? 'Prorated for the rest of your trial' : 'Prorated for this billing period' }}</small>
+              </article>
+              <article class="billing-card">
+                <mat-icon aria-hidden="true">event</mat-icon>
+                <div class="invoice-heading">
+                  <span>Next invoice</span>
+                  <span>{{ quote.currentPeriodEnd * 1000 | date:'mediumDate' }}</span>
                 </div>
+                <strong>{{ quote.recurringTotal / 100 | currency:quote.currency }} {{ intervalLabel() }}</strong>
+              </article>
+            </div>
+            <p class="billing-note">Existing balances or invoice items may also be collected.</p>
+          } @else {
+            <div class="change-notice">
+              <mat-icon aria-hidden="true">info</mat-icon>
+              <div>
+                <strong>Your smaller storage limit starts now.</strong>
+                @if (quote.currentRecurringTotal > quote.recurringTotal) {
+                  <p>There is no refund for the current period, but your next invoice will be {{ (quote.currentRecurringTotal - quote.recurringTotal) / 100 | currency:quote.currency }} lower.</p>
+                } @else {
+                  <p>There is no refund for the current period. Your next invoice will be {{ quote.recurringTotal / 100 | currency:quote.currency }} {{ intervalLabel() }}.</p>
+                }
               </div>
-              <p class="billing-note">Amount includes Stripe-calculated taxes.</p>
-            }
-            @if (errorMessage()) {
-              <p class="error-message" role="alert">{{ errorMessage() }}</p>
-            }
-            <div class="step-actions">
-              <button mat-button type="button" (click)="backToEdit()">Edit quantity</button>
-              <button mat-button type="button" (click)="backToStorage()">Cancel</button>
-              <app-async-button label="Confirm change" loadingLabel="Updating storage…"
-                successLabel="Storage updated" errorLabel="Retry change" icon="check"
-                [action]="submitChange" [resetAfter]="0" />
+            </div>
+            <div class="billing-grid">
+              <article class="billing-card">
+                <mat-icon aria-hidden="true">event</mat-icon>
+                <div class="invoice-heading">
+                  <span>Next invoice</span>
+                  <span>{{ quote.currentPeriodEnd * 1000 | date:'mediumDate' }}</span>
+                </div>
+                <strong>{{ quote.recurringTotal / 100 | currency:quote.currency }} {{ intervalLabel() }}</strong>
+              </article>
             </div>
           }
-        </div>
-      </mat-step>
-    </mat-stepper>
+          @if (errorMessage()) {
+            <p class="error-message" role="alert">{{ errorMessage() }}</p>
+          }
+          <div class="step-actions">
+            <button mat-button type="button" (click)="backToQuantity()">Edit total</button>
+            <button mat-button type="button" (click)="backToStorage()">Cancel</button>
+            <app-async-button label="Confirm change" loadingLabel="Updating storage…"
+              successLabel="Storage updated" errorLabel="Retry change" icon="check"
+              [action]="submitChange" [resetAfter]="0" />
+          </div>
+        } @else {
+          <p class="error-message" role="alert">{{ errorMessage() }}</p>
+          <div class="step-actions">
+            <button mat-button type="button" (click)="backToQuantity()">Change total</button>
+            <button mat-button type="button" (click)="backToStorage()">Cancel</button>
+          </div>
+        }
+      </section>
+    }
   }
 </main>

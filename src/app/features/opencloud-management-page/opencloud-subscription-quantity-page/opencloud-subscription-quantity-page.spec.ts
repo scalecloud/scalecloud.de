@@ -13,14 +13,24 @@ vi.mock('@stripe/stripe-js', () => ({ loadStripe: vi.fn() }));
 describe('OpenCloudSubscriptionQuantityPage', () => {
   let component: OpenCloudSubscriptionQuantityPage;
   let fixture: ComponentFixture<OpenCloudSubscriptionQuantityPage>;
+  let routeSnapshot: {
+    paramMap: { get: (name: string) => string | null };
+    queryParamMap: { get: (name: string) => string | null };
+    data: Record<string, string>;
+  };
 
   beforeEach(async () => {
+    routeSnapshot = {
+      paramMap: { get: vi.fn(() => 'sub-1') },
+      queryParamMap: { get: vi.fn(() => null) },
+      data: { quantityStep: 'quantity' },
+    };
     TestBed.configureTestingModule({
       imports: [OpenCloudSubscriptionQuantityPage],
       providers: [
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: { get: vi.fn(() => 'sub-1') } } },
+          useValue: { snapshot: routeSnapshot },
         },
         { provide: Router, useValue: { navigate: vi.fn(() => Promise.resolve(true)) } },
         {
@@ -82,6 +92,11 @@ describe('OpenCloudSubscriptionQuantityPage', () => {
     expect(component.statusVerified()).toBe(true);
     expect(component.currentQuantity()).toBe(3);
     expect(component.minimumQuantity()).toBe(2);
+    const event = new Event('input');
+    Object.defineProperty(event, 'target', { value: { value: '3' } });
+    component.setQuantity(event);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.quantity-change .change-placeholder')).not.toBeNull();
   });
 
   it('does not decrement below the allocated minimum', () => {
@@ -92,7 +107,36 @@ describe('OpenCloudSubscriptionQuantityPage', () => {
     expect(component.canPreview()).toBe(true);
   });
 
-  it('advances to review after a successful preview', async () => {
+  it('shows a signed storage difference between the current and new totals', () => {
+    const setInput = (value: string): void => {
+      const event = new Event('input');
+      Object.defineProperty(event, 'target', { value: { value } });
+      component.setQuantity(event);
+      fixture.detectChanges();
+    };
+
+    setInput('4');
+    expect(fixture.nativeElement.querySelector('.quantity-change .change-badge')?.textContent.trim()).toBe('+1 TB');
+
+    setInput('2');
+    expect(fixture.nativeElement.querySelector('.quantity-change .change-badge')?.textContent.trim()).toBe('-1 TB');
+  });
+
+  it('navigates to the review route with the selected quantity', async () => {
+    const router = TestBed.inject(Router);
+    const event = new Event('input');
+    Object.defineProperty(event, 'target', { value: { value: '4' } });
+    component.setQuantity(event);
+
+    await component.continueToReview();
+
+    expect(router.navigate).toHaveBeenCalledWith(
+      ['/dashboard/opencloud', 'sub-1', 'storage', 'review'],
+      { queryParams: { quantity: 4 } },
+    );
+  });
+
+  it('loads a fresh price preview on the review route', async () => {
     const client = TestBed.inject(OpenCloudManagementClient);
     vi.mocked(client.previewSubscriptionQuantity).mockReturnValue(of({
       subscriptionID: 'sub-1',
@@ -111,17 +155,54 @@ describe('OpenCloudSubscriptionQuantityPage', () => {
       currentPeriodEnd: 1_800_000_000,
       prorationDate: 1_799_000_000,
     }));
-    const event = new Event('input');
-    Object.defineProperty(event, 'target', { value: { value: '4' } });
-    component.setQuantity(event);
-
-    await component.loadPreview();
+    fixture.destroy();
+    routeSnapshot.data.quantityStep = 'review';
+    routeSnapshot.queryParamMap.get = vi.fn(() => '4');
+    fixture = TestBed.createComponent(OpenCloudSubscriptionQuantityPage);
+    component = fixture.componentInstance;
     fixture.detectChanges();
     await fixture.whenStable();
+
+    expect(component.isReviewStep()).toBe(true);
+    await vi.waitFor(() => expect(component.preview()?.quantity).toBe(4));
+    fixture.detectChanges();
+    expect(component.preview()?.quantity).toBe(4);
+    expect(fixture.nativeElement.querySelector('.review-change .change-badge')?.textContent.trim()).toBe('+1 TB');
+    expect(client.previewSubscriptionQuantity).toHaveBeenCalledWith({ subscriptionID: 'sub-1', quantity: 4 });
+  });
+
+  it('shows the next-invoice reduction for a storage decrease', async () => {
+    const client = TestBed.inject(OpenCloudManagementClient);
+    vi.mocked(client.previewSubscriptionQuantity).mockReturnValue(of({
+      subscriptionID: 'sub-1',
+      currentQuantity: 3,
+      quantity: 2,
+      minimumQuantity: 2,
+      storageAmount: 1,
+      storageUnit: 'TB',
+      currency: 'EUR',
+      interval: 'month',
+      intervalCount: 1,
+      isTrialing: false,
+      dueToday: 0,
+      currentRecurringTotal: 500,
+      recurringTotal: 400,
+      recurringTax: 0,
+      currentPeriodEnd: 1_800_000_000,
+      prorationDate: 1_799_000_000,
+    }));
+    fixture.destroy();
+    routeSnapshot.data.quantityStep = 'review';
+    routeSnapshot.queryParamMap.get = vi.fn(() => '2');
+    fixture = TestBed.createComponent(OpenCloudSubscriptionQuantityPage);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(component.preview()?.quantity).toBe(2));
     fixture.detectChanges();
 
-    expect(component.stepIndex()).toBe(1);
-    expect(component.firstStepCompleted()).toBe(true);
-    expect(component.preview()?.quantity).toBe(4);
+    expect(fixture.nativeElement.querySelector('.change-notice')?.textContent).toContain('€1.00 lower');
+    expect(fixture.nativeElement.querySelector('.billing-card .invoice-heading')?.textContent).toContain('Next invoice');
+    expect(fixture.nativeElement.querySelector('.billing-card strong')?.textContent).toContain('€4.00');
   });
 });
