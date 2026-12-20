@@ -10,9 +10,10 @@
       class="purchase-stepper quantity-stepper"
       [linear]="true"
       [selectedIndex]="isReviewStep() ? 1 : 0"
+      (selectionChange)="onStepChange($event.selectedIndex)"
       labelPosition="bottom"
       aria-label="Change total storage">
-      <mat-step label="Choose total" [completed]="isReviewStep()" [editable]="false"></mat-step>
+      <mat-step label="Choose total" [completed]="isReviewStep()" [editable]="isReviewStep()"></mat-step>
       <mat-step label="Review" [editable]="false"></mat-step>
     </mat-stepper>
 
@@ -95,7 +96,6 @@
         } @else if (preview(); as quote) {
           <mat-card class="change-summary sc-card">
             <mat-card-content>
-              <span class="amount-label">Your storage change</span>
               <div class="review-change">
                 <div>
                   <span class="amount-label">Current</span>
@@ -113,53 +113,55 @@
               </div>
             </mat-card-content>
           </mat-card>
-          @if (quote.quantity > quote.currentQuantity) {
-            <div class="billing-grid">
-              <article class="billing-card due-today">
-                <mat-icon aria-hidden="true">payments</mat-icon>
-                <span class="amount-label">Due today</span>
+          <div class="billing-grid">
+            <article class="billing-card">
+              <mat-icon aria-hidden="true">{{ quote.quantity > quote.currentQuantity ? 'payments' : 'schedule' }}</mat-icon>
+              @if (quote.quantity > quote.currentQuantity) {
+                <span class="amount-label">Today</span>
                 <strong>{{ quote.dueToday / 100 | currency:quote.currency }}</strong>
-                <small>{{ quote.isTrialing ? 'Prorated for the rest of your trial' : 'Prorated for this billing period' }}</small>
-              </article>
-              <article class="billing-card">
-                <mat-icon aria-hidden="true">event</mat-icon>
-                <div class="invoice-heading">
-                  <span>Next invoice</span>
-                  <span>{{ quote.currentPeriodEnd * 1000 | date:'mediumDate' }}</span>
-                </div>
-                <strong>{{ quote.recurringTotal / 100 | currency:quote.currency }} {{ intervalLabel() }}</strong>
-              </article>
-            </div>
-            <p class="billing-note">Existing balances or invoice items may also be collected.</p>
-          } @else {
-            <div class="change-notice">
-              <mat-icon aria-hidden="true">info</mat-icon>
-              <div>
-                <strong>Your smaller storage limit starts now.</strong>
+                <p>{{ quote.isTrialing ? 'One-time charge, prorated for the rest of your trial.' : 'One-time charge, prorated for the rest of this billing period.' }}</p>
+              } @else {
                 @if (quote.currentRecurringTotal > quote.recurringTotal) {
-                  <p>There is no refund for the current period, but your next invoice will be {{ (quote.currentRecurringTotal - quote.recurringTotal) / 100 | currency:quote.currency }} lower.</p>
+                  <span class="amount-label">Next invoice is lower by</span>
+                  <strong>{{ (quote.currentRecurringTotal - quote.recurringTotal) / 100 | currency:quote.currency }} {{ intervalLabel() }}</strong>
                 } @else {
-                  <p>There is no refund for the current period. Your next invoice will be {{ quote.recurringTotal / 100 | currency:quote.currency }} {{ intervalLabel() }}.</p>
+                  <span class="amount-label">Next invoice</span>
+                  <strong>{{ quote.recurringTotal / 100 | currency:quote.currency }} {{ intervalLabel() }}</strong>
+                }
+              }
+            </article>
+            <article class="billing-card">
+              <mat-icon aria-hidden="true">event</mat-icon>
+              <div class="invoice-heading">
+                <span>Next invoice</span>
+                <span>{{ quote.currentPeriodEnd * 1000 | date:'mediumDate' }}</span>
+              </div>
+              <div class="price-comparison">
+                <div class="price-line">
+                  <span>Current total</span>
+                  <strong>{{ quote.currentRecurringTotal / 100 | currency:quote.currency }} {{ intervalLabel() }}</strong>
+                </div>
+                <div class="price-line new-price">
+                  <span>New total</span>
+                  <strong>{{ quote.recurringTotal / 100 | currency:quote.currency }} {{ intervalLabel() }}</strong>
+                </div>
+                @if (quote.recurringTotal > quote.currentRecurringTotal) {
+                  <div class="price-line price-change">
+                    <span>Change</span>
+                    <strong>+{{ (quote.recurringTotal - quote.currentRecurringTotal) / 100 | currency:quote.currency }} {{ intervalLabel() }}</strong>
+                  </div>
                 }
               </div>
-            </div>
-            <div class="billing-grid">
-              <article class="billing-card">
-                <mat-icon aria-hidden="true">event</mat-icon>
-                <div class="invoice-heading">
-                  <span>Next invoice</span>
-                  <span>{{ quote.currentPeriodEnd * 1000 | date:'mediumDate' }}</span>
-                </div>
-                <strong>{{ quote.recurringTotal / 100 | currency:quote.currency }} {{ intervalLabel() }}</strong>
-              </article>
-            </div>
+            </article>
+          </div>
+          @if (quote.quantity > quote.currentQuantity) {
+            <p class="billing-note">Existing balances or invoice items may also be collected.</p>
           }
           @if (errorMessage()) {
             <p class="error-message" role="alert">{{ errorMessage() }}</p>
           }
           <div class="step-actions">
-            <button mat-button type="button" (click)="backToQuantity()">Edit total</button>
-            <button mat-button type="button" (click)="backToStorage()">Cancel</button>
+            <button mat-stroked-button type="button" (click)="backToStorage()">Cancel</button>
             <app-async-button label="Confirm change" loadingLabel="Updating storage…"
               successLabel="Storage updated" errorLabel="Retry change" icon="check"
               [action]="submitChange" [resetAfter]="0" />
