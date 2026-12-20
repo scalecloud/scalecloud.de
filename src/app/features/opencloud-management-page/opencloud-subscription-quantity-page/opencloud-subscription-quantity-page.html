@@ -78,7 +78,6 @@
 
     @if (!isReviewStep()) {
       <section class="step-content">
-        <p class="step-intro">Choose the new total storage for your subscription.</p>
         <ng-container *ngTemplateOutlet="quantitySummary; context: {
           currentQuantity: currentQuantity(),
           quantity: quantity(),
