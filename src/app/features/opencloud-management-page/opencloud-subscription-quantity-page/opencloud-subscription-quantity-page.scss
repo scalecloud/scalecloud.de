@@ -65,11 +65,9 @@ h1 {
 }
 
 .amount-label {
-  color: var(--sc-text-label);
-  font-size: 0.8rem;
+  color: var(--sc-text-body);
+  font-size: 0.875rem;
   font-weight: 600;
-  letter-spacing: 0.035em;
-  text-transform: uppercase;
 }
 
 .quantity-change strong,
@@ -168,20 +166,11 @@ h1 {
   padding: 1rem;
   border: 1px solid var(--sc-border);
   border-radius: 0.875rem;
-  background: var(--mat-sys-surface-container-low);
-}
-
-.billing-card > mat-icon {
-  color: var(--sc-text-label);
-}
-
-.billing-card.due-today {
-  border-color: var(--sc-status-info-border);
   background: var(--mat-sys-surface-container);
 }
 
-.billing-card.due-today > mat-icon {
-  color: var(--sc-accent-light);
+.billing-card > mat-icon {
+  color: var(--sc-text-body);
 }
 
 .invoice-heading {
@@ -205,18 +194,52 @@ h1 {
   line-height: 1.2;
 }
 
-.billing-card small {
+.billing-card p {
+  margin: 0;
   color: var(--sc-text-body);
   line-height: 1.4;
 }
 
-.billing-note {
-  margin: 0.75rem 0 0;
-  color: var(--sc-text-label);
-  font-size: 0.825rem;
+.price-comparison {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.25rem;
 }
 
-.change-notice,
+.price-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  color: var(--sc-text-body);
+}
+
+.price-line strong {
+  font-size: 1rem;
+  text-align: end;
+}
+
+.price-line.new-price {
+  color: var(--sc-text);
+}
+
+.price-line.new-price strong {
+  color: var(--sc-accent-light);
+}
+
+.price-line.price-change {
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--sc-border);
+  color: var(--sc-text);
+  font-weight: 600;
+}
+
+.billing-note {
+  margin: 0.75rem 0 0;
+  color: var(--sc-text-body);
+  font-size: 0.875rem;
+}
+
 .completion-message,
 .pending-message {
   display: flex;
@@ -229,26 +252,15 @@ h1 {
   color: var(--sc-status-warning-text);
 }
 
-.change-notice mat-icon,
 .completion-message mat-icon,
 .pending-message mat-icon {
   flex: 0 0 auto;
 }
 
-.change-notice > div {
-  display: grid;
-  gap: 0.35rem;
-}
-
-.change-notice p,
 .completion-message p,
 .pending-message p {
   margin: 0;
   line-height: 1.5;
-}
-
-.change-notice strong {
-  color: var(--sc-text);
 }
 
 .completion-message {

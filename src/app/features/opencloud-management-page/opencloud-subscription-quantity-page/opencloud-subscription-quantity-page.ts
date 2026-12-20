@@ -130,6 +130,12 @@ export class OpenCloudSubscriptionQuantityPage implements OnInit {
     void this.navigateToQuantity();
   }
 
+  onStepChange(selectedIndex: number): void {
+    if (selectedIndex === 0 && this.isReviewStep()) {
+      this.backToQuantity();
+    }
+  }
+
   readonly submitChange = async (): Promise<void> => {
     this.errorMessage.set('');
     try {
@@ -144,9 +150,6 @@ export class OpenCloudSubscriptionQuantityPage implements OnInit {
       const quote = this.preview();
       if (!quote || quote.quantity !== this.quantity()) {
         throw new Error('Review the storage change before confirming it.');
-      }
-      if (quote.quantity > quote.currentQuantity) {
-        await this.getStripe();
       }
       const reply = await firstValueFrom(this.client.updateSubscriptionQuantity({
         subscriptionID: this.subscriptionID(),

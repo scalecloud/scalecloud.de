@@ -46,7 +46,7 @@ describe('OpenCloudManagementClient', () => {
     preview.flush({
       subscriptionID: 'sub-1', currentQuantity: 2, quantity: 3, minimumQuantity: 1,
       storageAmount: 1, storageUnit: 'TB', currency: 'EUR', interval: 'month', intervalCount: 1,
-      isTrialing: false, dueToday: 500, recurringTotal: 3000, recurringTax: 500, currentPeriodEnd: 1_800_000_000,
+      isTrialing: false, dueToday: 500, currentRecurringTotal: 2000, recurringTotal: 3000, recurringTax: 500, currentPeriodEnd: 1_800_000_000,
       prorationDate: 1_800_000_000,
     });
 

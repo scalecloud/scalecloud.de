@@ -150,6 +150,7 @@ describe('OpenCloudSubscriptionQuantityPage', () => {
       intervalCount: 1,
       isTrialing: false,
       dueToday: 100,
+      currentRecurringTotal: 300,
       recurringTotal: 400,
       recurringTax: 0,
       currentPeriodEnd: 1_800_000_000,
@@ -168,7 +169,63 @@ describe('OpenCloudSubscriptionQuantityPage', () => {
     fixture.detectChanges();
     expect(component.preview()?.quantity).toBe(4);
     expect(fixture.nativeElement.querySelector('.review-change .change-badge')?.textContent.trim()).toBe('+1 TB');
+    expect(fixture.nativeElement.querySelector('.billing-card:last-child .price-line.new-price strong')?.textContent).toContain('$4.00 per month');
+    expect(fixture.nativeElement.querySelector('.billing-card:last-child .price-change')?.textContent).toContain('+$1.00 per month');
     expect(client.previewSubscriptionQuantity).toHaveBeenCalledWith({ subscriptionID: 'sub-1', quantity: 4 });
+
+    fixture.nativeElement.querySelector('.mat-step-header')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await fixture.whenStable();
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(
+      ['/dashboard/opencloud', 'sub-1', 'storage'],
+      { queryParams: { quantity: 4 } },
+    );
+  });
+
+  it('updates an increase without loading Stripe when no confirmation is needed', async () => {
+    const client = TestBed.inject(OpenCloudManagementClient);
+    const stripeKey = TestBed.inject(StripeKey);
+    vi.mocked(client.previewSubscriptionQuantity).mockReturnValue(of({
+      subscriptionID: 'sub-1',
+      currentQuantity: 3,
+      quantity: 4,
+      minimumQuantity: 2,
+      storageAmount: 1,
+      storageUnit: 'TB',
+      currency: 'USD',
+      interval: 'month',
+      intervalCount: 1,
+      isTrialing: false,
+      dueToday: 100,
+      currentRecurringTotal: 300,
+      recurringTotal: 400,
+      recurringTax: 0,
+      currentPeriodEnd: 1_800_000_000,
+      prorationDate: 1_799_000_000,
+    }));
+    vi.mocked(client.updateSubscriptionQuantity).mockReturnValue(of({
+      subscriptionID: 'sub-1',
+      currentQuantity: 4,
+      applied: true,
+      requiresPaymentConfirmation: false,
+    }));
+    fixture.destroy();
+    routeSnapshot.data.quantityStep = 'review';
+    routeSnapshot.queryParamMap.get = vi.fn(() => '4');
+    fixture = TestBed.createComponent(OpenCloudSubscriptionQuantityPage);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(component.preview()?.quantity).toBe(4));
+
+    await component.submitChange();
+
+    expect(stripeKey.getPublicKey).not.toHaveBeenCalled();
+    expect(component.completion()).toEqual({ quantity: 4, processing: false });
+    expect(client.updateSubscriptionQuantity).toHaveBeenCalledWith({
+      subscriptionID: 'sub-1',
+      quantity: 4,
+      prorationDate: 1_799_000_000,
+    });
   });
 
   it('shows the next-invoice reduction for a storage decrease', async () => {
@@ -201,8 +258,10 @@ describe('OpenCloudSubscriptionQuantityPage', () => {
     await vi.waitFor(() => expect(component.preview()?.quantity).toBe(2));
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.change-notice')?.textContent).toContain('€1.00 lower');
-    expect(fixture.nativeElement.querySelector('.billing-card .invoice-heading')?.textContent).toContain('Next invoice');
-    expect(fixture.nativeElement.querySelector('.billing-card strong')?.textContent).toContain('€4.00');
+    expect(fixture.nativeElement.querySelector('.billing-card:first-child .amount-label')?.textContent).toContain('Next invoice is lower by');
+    expect(fixture.nativeElement.querySelector('.billing-card:first-child strong')?.textContent).toContain('€1.00 per month');
+    expect(fixture.nativeElement.querySelector('.billing-card:last-child .invoice-heading')?.textContent).toContain('Next invoice');
+    expect(fixture.nativeElement.querySelector('.billing-card:last-child .price-line.new-price strong')?.textContent).toContain('€4.00 per month');
+    expect(fixture.nativeElement.querySelector('.billing-card:last-child .price-change')).toBeNull();
   });
 });

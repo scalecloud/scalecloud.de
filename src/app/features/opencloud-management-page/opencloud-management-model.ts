@@ -54,7 +54,7 @@ export interface OpenCloudSubscriptionQuantityPreview {
   intervalCount: number;
   isTrialing: boolean;
   dueToday: number;
-  currentRecurringTotal?: number;
+  currentRecurringTotal: number;
   recurringTotal: number;
   recurringTax: number;
   currentPeriodEnd: number;
