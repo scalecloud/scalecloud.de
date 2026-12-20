@@ -5,10 +5,30 @@ import { of } from 'rxjs';
 import { Log } from 'src/app/core/logging/log';
 import { SnackBar } from 'src/app/core/snackbar/snack-bar';
 import { StripeKey } from 'src/app/core/stripe/stripe-key';
+import { OpenCloudSubscriptionQuantityPreview } from '../opencloud-management-model';
 import { OpenCloudManagementClient } from '../opencloud-management-client';
 import { OpenCloudSubscriptionQuantityPage } from './opencloud-subscription-quantity-page';
 
 vi.mock('@stripe/stripe-js', () => ({ loadStripe: vi.fn() }));
+
+const pricePreview = (quantity: number): OpenCloudSubscriptionQuantityPreview => ({
+  subscriptionID: 'sub-1',
+  currentQuantity: 3,
+  quantity,
+  minimumQuantity: 2,
+  storageAmount: 1,
+  storageUnit: 'TB',
+  currency: 'USD',
+  interval: 'month',
+  intervalCount: 1,
+  isTrialing: false,
+  dueToday: quantity > 3 ? 100 : 0,
+  currentRecurringTotal: 300,
+  recurringTotal: quantity * 100,
+  recurringTax: 0,
+  currentPeriodEnd: 1_800_000_000,
+  prorationDate: 1_799_000_000,
+});
 
 describe('OpenCloudSubscriptionQuantityPage', () => {
   let component: OpenCloudSubscriptionQuantityPage;
@@ -60,6 +80,8 @@ describe('OpenCloudSubscriptionQuantityPage', () => {
       ],
     });
     await TestBed.compileComponents();
+    const client = TestBed.inject(OpenCloudManagementClient);
+    vi.mocked(client.previewSubscriptionQuantity).mockImplementation(({ quantity }) => of(pricePreview(quantity)));
     fixture = TestBed.createComponent(OpenCloudSubscriptionQuantityPage);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -100,11 +122,16 @@ describe('OpenCloudSubscriptionQuantityPage', () => {
   });
 
   it('does not decrement below the allocated minimum', () => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.quantity-hint')).toBeNull();
+
     component.adjustQuantity(-1);
     component.adjustQuantity(-1);
+    fixture.detectChanges();
 
     expect(component.quantity()).toBe(2);
     expect(component.canPreview()).toBe(true);
+    expect(fixture.nativeElement.querySelector('.quantity-hint')?.textContent).toContain('only remove unallocated storage');
   });
 
   it('shows a signed storage difference between the current and new totals', () => {
@@ -120,6 +147,20 @@ describe('OpenCloudSubscriptionQuantityPage', () => {
 
     setInput('2');
     expect(fixture.nativeElement.querySelector('.quantity-change .change-badge')?.textContent.trim()).toBe('-1 TB');
+  });
+
+  it('previews current and selected monthly prices on the quantity step', async () => {
+    const event = new Event('input');
+    Object.defineProperty(event, 'target', { value: { value: '4' } });
+    component.setQuantity(event);
+    fixture.detectChanges();
+
+    await vi.waitFor(() => expect(component.selectionPricePreview()?.quantity).toBe(4));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.quantity-change > div:first-child .monthly-price')?.textContent).toContain('$3.00 per month');
+    expect(fixture.nativeElement.querySelector('.quantity-change > div:last-child .monthly-price')?.textContent).toContain('$4.00 per month');
+    expect(fixture.nativeElement.querySelector('.monthly-price-change')?.textContent).toContain('+$1.00 per month');
   });
 
   it('navigates to the review route with the selected quantity', async () => {
@@ -168,13 +209,38 @@ describe('OpenCloudSubscriptionQuantityPage', () => {
     await vi.waitFor(() => expect(component.preview()?.quantity).toBe(4));
     fixture.detectChanges();
     expect(component.preview()?.quantity).toBe(4);
-    expect(fixture.nativeElement.querySelector('.review-change .change-badge')?.textContent.trim()).toBe('+1 TB');
-    expect(fixture.nativeElement.querySelector('.billing-card:last-child .price-line.new-price strong')?.textContent).toContain('$4.00 per month');
-    expect(fixture.nativeElement.querySelector('.billing-card:last-child .price-change')?.textContent).toContain('+$1.00 per month');
+    expect(fixture.nativeElement.querySelector('.quantity-change .change-badge')?.textContent.trim()).toBe('+1 TB');
+    expect(fixture.nativeElement.querySelector('.quantity-change > div:last-child .monthly-price')?.textContent).toContain('$4.00 per month');
+    expect(fixture.nativeElement.querySelector('.monthly-price-change')?.textContent).toContain('+$1.00 per month');
+    expect(fixture.nativeElement.querySelector('.billing-card:last-child .amount-label')?.textContent).toContain('New total on next invoice');
+    expect(fixture.nativeElement.querySelector('.billing-card:last-child strong')?.textContent).toContain('$4.00 per month');
+    expect(fixture.nativeElement.querySelector('.billing-card:last-child .invoice-date')?.textContent.trim()).not.toBe('');
     expect(client.previewSubscriptionQuantity).toHaveBeenCalledWith({ subscriptionID: 'sub-1', quantity: 4 });
 
     fixture.nativeElement.querySelector('.mat-step-header')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await fixture.whenStable();
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(
+      ['/dashboard/opencloud', 'sub-1', 'storage'],
+      { queryParams: { quantity: 4 } },
+    );
+  });
+
+  it('returns to Choose total from the review comparison card', async () => {
+    const client = TestBed.inject(OpenCloudManagementClient);
+    vi.mocked(client.previewSubscriptionQuantity).mockReturnValue(of(pricePreview(4)));
+    fixture.destroy();
+    routeSnapshot.data.quantityStep = 'review';
+    routeSnapshot.queryParamMap.get = vi.fn(() => '4');
+    fixture = TestBed.createComponent(OpenCloudSubscriptionQuantityPage);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(component.preview()?.quantity).toBe(4));
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('.quantity-panel button')?.click();
+    await fixture.whenStable();
+
     expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(
       ['/dashboard/opencloud', 'sub-1', 'storage'],
       { queryParams: { quantity: 4 } },
@@ -260,8 +326,8 @@ describe('OpenCloudSubscriptionQuantityPage', () => {
 
     expect(fixture.nativeElement.querySelector('.billing-card:first-child .amount-label')?.textContent).toContain('Next invoice is lower by');
     expect(fixture.nativeElement.querySelector('.billing-card:first-child strong')?.textContent).toContain('€1.00 per month');
-    expect(fixture.nativeElement.querySelector('.billing-card:last-child .invoice-heading')?.textContent).toContain('Next invoice');
-    expect(fixture.nativeElement.querySelector('.billing-card:last-child .price-line.new-price strong')?.textContent).toContain('€4.00 per month');
-    expect(fixture.nativeElement.querySelector('.billing-card:last-child .price-change')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.billing-card:last-child .amount-label')?.textContent).toContain('New total on next invoice');
+    expect(fixture.nativeElement.querySelector('.billing-card:last-child strong')?.textContent).toContain('€4.00 per month');
+    expect(fixture.nativeElement.querySelector('.billing-card:last-child .invoice-date')?.textContent.trim()).not.toBe('');
   });
 });

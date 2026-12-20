@@ -1,15 +1,15 @@
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButton } from '@angular/material/button';
-import { MatCard, MatCardContent } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatStepperModule } from '@angular/material/stepper';
 import { loadStripe, Stripe } from '@stripe/stripe-js';
-import { firstValueFrom } from 'rxjs';
+import { EMPTY, Subject, catchError, debounceTime, firstValueFrom, switchMap, tap } from 'rxjs';
 import { StripeKey } from 'src/app/core/stripe/stripe-key';
 import { AsyncButton } from 'src/app/shared/async-button/async-button';
 import { Log } from 'src/app/core/logging/log';
@@ -22,6 +22,11 @@ interface QuantityChangeCompletion {
   processing: boolean;
 }
 
+interface QuantityPreviewRequest {
+  id: number;
+  quantity: number;
+}
+
 @Component({
   selector: 'app-opencloud-subscription-quantity-page',
   templateUrl: './opencloud-subscription-quantity-page.html',
@@ -31,9 +36,8 @@ interface QuantityChangeCompletion {
     CurrencyPipe,
     DatePipe,
     DecimalPipe,
+    NgTemplateOutlet,
     MatButton,
-    MatCard,
-    MatCardContent,
     MatIcon,
     MatInput,
     MatProgressBar,
@@ -59,6 +63,9 @@ export class OpenCloudSubscriptionQuantityPage implements OnInit {
   readonly quantity = computed(() => Number(this.quantityInput()));
   readonly quantityDelta = computed(() => this.quantity() - this.currentQuantity());
   readonly storageDelta = computed(() => this.quantityDelta() * this.storageAmount());
+  readonly selectionPricePreview = signal<OpenCloudSubscriptionQuantityPreview | null>(null);
+  readonly selectionPriceLoading = signal(false);
+  readonly selectionPriceError = signal('');
   readonly validQuantity = computed(() => {
     const value = this.quantity();
     return Number.isInteger(value) && value >= 1 && value <= 999;
@@ -76,13 +83,40 @@ export class OpenCloudSubscriptionQuantityPage implements OnInit {
   readonly pendingClientSecret = signal('');
   readonly completion = signal<QuantityChangeCompletion | null>(null);
   readonly intervalLabel = computed(() => {
-    const quote = this.preview();
+    const quote = this.preview() ?? this.selectionPricePreview();
     if (!quote) return '';
     const unit = quote.interval === 'year' ? 'year' : 'month';
     return quote.intervalCount === 1 ? `per ${unit}` : `every ${quote.intervalCount} ${unit}s`;
   });
 
   private stripe: Stripe | null = null;
+  private readonly selectionPriceRequests = new Subject<QuantityPreviewRequest>();
+  private nextSelectionPriceRequestID = 0;
+
+  constructor() {
+    this.selectionPriceRequests.pipe(
+      debounceTime(350),
+      switchMap(({ id, quantity }) => this.client.previewSubscriptionQuantity({
+        subscriptionID: this.subscriptionID(),
+        quantity,
+      }).pipe(
+        tap((quote) => {
+          if (id !== this.nextSelectionPriceRequestID) return;
+          this.selectionPricePreview.set(quote);
+          this.selectionPriceLoading.set(false);
+        }),
+        catchError((error: unknown) => {
+          if (id === this.nextSelectionPriceRequestID) {
+            this.log.error('OpenCloud quantity price preview failed', error);
+            this.selectionPriceError.set(this.userError(error, 'Could not load the updated price. Please try again.'));
+            this.selectionPriceLoading.set(false);
+          }
+          return EMPTY;
+        }),
+      )),
+      takeUntilDestroyed(),
+    ).subscribe();
+  }
 
   ngOnInit(): void {
     void this.loadQuantityStatus();
@@ -99,9 +133,22 @@ export class OpenCloudSubscriptionQuantityPage implements OnInit {
 
   private setQuantityValue(value: string): void {
     this.quantityInput.set(value);
+    this.requestSelectionPricePreview(Number(value));
     this.preview.set(null);
     this.stage.set('edit');
     this.errorMessage.set('');
+  }
+
+  private requestSelectionPricePreview(quantity: number): void {
+    const id = ++this.nextSelectionPriceRequestID;
+    this.selectionPricePreview.set(null);
+    this.selectionPriceError.set('');
+    if (!Number.isInteger(quantity) || quantity < this.minimumQuantity() || quantity > 999) {
+      this.selectionPriceLoading.set(false);
+      return;
+    }
+    this.selectionPriceLoading.set(true);
+    this.selectionPriceRequests.next({ id, quantity });
   }
 
   async continueToReview(): Promise<void> {
@@ -229,6 +276,7 @@ export class OpenCloudSubscriptionQuantityPage implements OnInit {
           this.quantityInput.set(String(quantity));
         }
       }
+      this.requestSelectionPricePreview(this.quantity());
     } catch (error: unknown) {
       this.log.error('OpenCloud quantity status could not be loaded', error);
       this.errorMessage.set(this.userError(error, 'Could not load storage details. Please try again.'));
